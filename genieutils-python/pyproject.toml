@@ -4,12 +4,35 @@ build-backend = "maturin"
 
 [project]
 name = "genieutils-rs"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 classifiers = [
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dynamic = ["version"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+# The pure Python library, for test/test_compare.py
+compare = ["genieutils-py>=0.1.2; python_version >= '3.11'"]
+
 [tool.maturin]
 features = ["pyo3/extension-module"]
+
+[tool.uv]
+# Rebuild the extension when the Rust code changes
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "src/**/*.rs" },
+    { file = "../Cargo.lock" },
+    { file = "../genieutils/Cargo.toml" },
+    { file = "../genieutils/src/**/*.rs" },
+]
+
+[tool.pytest.ini_options]
+# The other scripts in test/ are benchmarks and experiments
+testpaths = ["test/test_datfile.py"]

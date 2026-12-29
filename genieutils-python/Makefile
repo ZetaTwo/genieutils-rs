@@ -1,6 +1,9 @@
+default: build-dev
 
+build-dev:
+	uv sync
 
-# python -m venv .env
-# source .env/bin/activate
-# pip install maturin
-# maturin develop
+test:
+	uv run pytest
+
+.PHONY: default build-dev test

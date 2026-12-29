@@ -16,3 +16,10 @@ The 6.6 of the only public pre-release build is supported too.
 Unknown versions are rejected with an error.
 
 No public build used 7.6, 7.9 to 8.3 or 8.5 to 8.7, so no real files of those versions have been tested. All others have been tested with every distinct dat file from Steam.
+
+## Development
+
+The Python bindings are managed with [uv](https://docs.astral.sh/uv/).
+
+- `make build-dev` and `make build-release` build the Rust crates and the Python bindings, the latter as a wheel in `genieutils-python/dist/` for release builds.
+- `make test` runs all tests. Put an `empires2_x2_p1.dat` in `genieutils/test/` and `genieutils-python/test/` first.
