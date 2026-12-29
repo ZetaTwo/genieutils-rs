@@ -23,3 +23,4 @@ The Python bindings are managed with [uv](https://docs.astral.sh/uv/).
 
 - `make build-dev` and `make build-release` build the Rust crates and the Python bindings, the latter as a wheel in `genieutils-python/dist/` for release builds.
 - `make test` runs all tests. Put an `empires2_x2_p1.dat` in `genieutils/test/` and `genieutils-python/test/` first.
+- `scripts/download_dats.py` downloads the dat files of all public builds to `dats/`, which `make test` then includes.
