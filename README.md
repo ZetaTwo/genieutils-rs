@@ -11,4 +11,8 @@ Unfortunately, the documentation is essentially non-existent and neither the Rus
 
 ## Supported dat versions
 
-Currently, only the recent versions used in Age of Empires II Definitive Edition are supported (GV_C20 and above, corresponding to FileVersion 7.7 and above).
+The versions used by Age of Empires II Definitive Edition since its release in November 2019: 7.1 to 8.9.
+The 6.6 of the only public pre-release build is supported too.
+Unknown versions are rejected with an error.
+
+No public build used 7.6, 7.9 to 8.3 or 8.5 to 8.7, so no real files of those versions have been tested. All others have been tested with every distinct dat file from Steam.

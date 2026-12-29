@@ -1,4 +1,5 @@
-use binrw::binrw;
+use crate::versions::Version;
+use binrw::{binrw, BinRead, BinResult, BinWrite};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -9,6 +10,57 @@ use pyo3::prelude::*;
 pub(crate) const TILE_TYPE_COUNT: usize = 19;
 pub(crate) const TERRAIN_COUNT: usize = 200;
 pub(crate) const TERRAIN_UNITS_SIZE: usize = 30;
+
+/// Writes a field that dat files have since version `since`. Before that it must have its
+/// default value, so that no data is lost.
+#[binrw::writer(writer, endian)]
+pub(crate) fn write_since<T>(
+    value: &T,
+    version: Version,
+    since: Version,
+    name: &str,
+    default: T,
+) -> BinResult<()>
+where
+    T: for<'a> BinWrite<Args<'a> = ()> + PartialEq + std::fmt::Display,
+{
+    if version >= since {
+        return value.write_options(writer, endian, ());
+    }
+    if *value == default {
+        return Ok(());
+    }
+    Err(binrw::Error::AssertFail {
+        pos: writer.stream_position()?,
+        message: format!(
+            "{name} is {value}, but {version} can only store {default} (settable since {since})"
+        ),
+    })
+}
+
+/// Reads the id of a string in the language files, which older versions store in 16 bits
+#[binrw::parser(reader, endian)]
+pub(crate) fn read_string_id(wide: bool) -> BinResult<i32> {
+    if wide {
+        i32::read_options(reader, endian, ())
+    } else {
+        i16::read_options(reader, endian, ()).map(i32::from)
+    }
+}
+
+#[binrw::writer(writer, endian)]
+pub(crate) fn write_string_id(id: &i32, wide: bool) -> BinResult<()> {
+    if wide {
+        return id.write_options(writer, endian, ());
+    }
+    let pos = writer.stream_position()?;
+    i16::try_from(*id)
+        .map_err(|err| binrw::Error::Custom {
+            pos,
+            err: Box::new(err),
+        })?
+        .write_options(writer, endian, ())
+}
 
 #[derive(Clone, Copy, PartialEq, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]

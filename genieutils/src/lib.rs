@@ -65,4 +65,61 @@ mod tests {
             "serialized data not equal to original data"
         );
     }
+
+    #[test]
+    fn unit_hot_key_must_match_the_version() {
+        use binrw::BinWrite;
+
+        let data: Vec<u8> = std::fs::read("test/empires2_x2_p1.dat").unwrap();
+        let datfile = DatFile::parse_compressed(&data).unwrap();
+        let version = datfile.version;
+        let mut unit = datfile
+            .civs
+            .into_iter()
+            .flat_map(|civ| civ.units)
+            .flatten()
+            .next()
+            .unwrap();
+        let write =
+            |unit: &Unit| unit.write_le_args(&mut std::io::Cursor::new(Vec::new()), (version,));
+        assert!(write(&unit).is_ok());
+
+        unit.hot_key = match unit.hot_key {
+            Some(_) => None,
+            None => Some(16_000),
+        };
+        assert!(write(&unit).is_err());
+    }
+
+    /// Every file from scripts/download_dats.py, skipped if there are none
+    #[test]
+    fn roundtrip_downloaded_dats() {
+        let Ok(dir) = std::fs::read_dir("../dats") else {
+            return;
+        };
+        let paths: Vec<_> = dir
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "dat"))
+            .collect();
+
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let failed = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    while let Some(path) =
+                        paths.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                    {
+                        let data = DatFile::decompress(&std::fs::read(path).unwrap()).unwrap();
+                        let serialized = DatFile::parse(&data).and_then(|dat| dat.serialize());
+                        if !serialized.is_ok_and(|serialized| serialized == data) {
+                            failed.lock().unwrap().push(path);
+                        }
+                    }
+                });
+            }
+        });
+        let failed = failed.into_inner().unwrap();
+        assert!(failed.is_empty(), "failed to round-trip: {failed:#?}");
+    }
 }

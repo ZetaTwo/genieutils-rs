@@ -6,7 +6,11 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "pyo3")]
 use pyo3::prelude::*;
 
+use crate::common::write_since;
+use crate::versions::Version;
+
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Task {
@@ -41,6 +45,11 @@ pub struct Task {
     pub resource_deposit_sound_id: i16,
     pub wwise_resource_gathering_sound_id: i32,
     pub wwise_resource_deposit_sound_id: i32,
+
+    /// Stored since 8.5, -1 before that
+    #[br(if(version >= Version::Ver85, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver85, "enabled", -1))]
+    pub enabled: i16,
 }
 
 #[cfg(feature = "pyo3")]
@@ -82,6 +91,7 @@ mod python {
         resource_deposit_sound_id: i16,
         wwise_resource_gathering_sound_id: i32,
         wwise_resource_deposit_sound_id: i32,
+        enabled: i16,
     }
 
     impl<'py> IntoPyObject<'py> for Task {
@@ -122,9 +132,34 @@ mod python {
                 resource_deposit_sound_id: self.resource_deposit_sound_id,
                 wwise_resource_gathering_sound_id: self.wwise_resource_gathering_sound_id,
                 wwise_resource_deposit_sound_id: self.wwise_resource_deposit_sound_id,
+                enabled: self.enabled,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use binrw::{BinRead, BinWrite};
+    use std::io::Cursor;
+
+    #[test]
+    fn unsupported_fields_must_have_their_default() {
+        let write = |task: &Task, version| {
+            let mut out = Cursor::new(Vec::new());
+            task.write_le_args(&mut out, (version,))
+                .map(|()| out.into_inner().len())
+        };
+        let mut task = Task::read_le_args(&mut Cursor::new([0; 100]), (Version::Ver84,)).unwrap();
+        assert_eq!(task.enabled, -1);
+        let size = write(&task, Version::Ver84).unwrap();
+
+        task.enabled = 1;
+        assert_eq!(write(&task, Version::Ver85).unwrap(), size + 2);
+        let err = write(&task, Version::Ver84).unwrap_err().to_string();
+        assert!(err.contains("enabled is 1"), "{err}");
     }
 }

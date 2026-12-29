@@ -7,8 +7,10 @@ use serde::{Deserialize, Serialize};
 use pyo3::prelude::*;
 
 use crate::task::Task;
+use crate::versions::Version;
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TaskList {
@@ -16,11 +18,13 @@ pub struct TaskList {
     #[bw(try_calc = task_list.len().try_into())]
     task_count: i16,
 
-    #[br(count = task_count)]
+    #[br(count = task_count, args { inner: (version,) })]
+    #[bw(args(version,))]
     pub task_list: Vec<Task>,
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct UnitHeaders {
@@ -28,6 +32,7 @@ pub struct UnitHeaders {
 
     #[br(if(exists != 0, None))]
     #[bw(if(*exists != 0))]
+    #[brw(args(version))]
     pub task_list: Option<TaskList>,
 }
 

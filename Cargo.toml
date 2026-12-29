@@ -6,3 +6,7 @@ members = [
     "genieutils-cli",
     "genieutils-python",
 ]
+
+# The tests parse large files
+[profile.test]
+opt-level = 2

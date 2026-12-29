@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "pyo3")]
 use pyo3::prelude::*;
 
+use crate::versions::Version;
+
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
@@ -130,6 +132,7 @@ pub struct ResearchConnection {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TechTree {
@@ -139,9 +142,12 @@ pub struct TechTree {
     #[br(temp)]
     #[bw(try_calc = building_connections.len().try_into())]
     building_count: u8,
-    #[br(temp)]
-    #[bw(try_calc = unit_connections.len().try_into())]
-    unit_count: u8,
+    #[br(temp, if(version < Version::Ver89))]
+    #[bw(if(version < Version::Ver89), try_calc = unit_connections.len().try_into())]
+    unit_count_u8: u8,
+    #[br(temp, if(version >= Version::Ver89))]
+    #[bw(if(version >= Version::Ver89), try_calc = unit_connections.len().try_into())]
+    unit_count_u16: u16,
     #[br(temp)]
     #[bw(try_calc = research_connections.len().try_into())]
     research_count: u8,
@@ -152,7 +158,7 @@ pub struct TechTree {
     pub tech_tree_ages: Vec<TechTreeAge>,
     #[br(count = building_count)]
     pub building_connections: Vec<BuildingConnection>,
-    #[br(count = unit_count)]
+    #[br(count = unit_count_u16.max(unit_count_u8.into()))]
     pub unit_connections: Vec<UnitConnection>,
     #[br(count = research_count)]
     pub research_connections: Vec<ResearchConnection>,

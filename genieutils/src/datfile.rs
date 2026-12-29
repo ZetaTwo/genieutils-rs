@@ -74,7 +74,8 @@ pub struct DatFile {
     #[br(temp)]
     #[bw(try_calc = sounds.len().try_into())]
     sounds_size: i16,
-    #[br(count = sounds_size)]
+    #[br(count = sounds_size, args { inner: (version,) })]
+    #[bw(args(*version,))]
     pub sounds: Vec<Sound>,
 
     #[br(temp)]
@@ -94,6 +95,8 @@ pub struct DatFile {
     ))]
     pub graphics: Vec<Option<Graphic>>,
 
+    #[br(args(version))]
+    #[bw(args(*version))]
     pub terrain_block: TerrainBlock,
     pub random_maps: RandomMaps,
 
@@ -106,7 +109,8 @@ pub struct DatFile {
     #[br(temp)]
     #[bw(try_calc = unit_headers.len().try_into())]
     unit_headers_size: i32,
-    #[br(count = unit_headers_size)]
+    #[br(count = unit_headers_size, args { inner: (version,) })]
+    #[bw(args(*version,))]
     pub unit_headers: Vec<UnitHeaders>,
 
     #[br(temp)]
@@ -123,7 +127,8 @@ pub struct DatFile {
     #[br(temp)]
     #[bw(try_calc = techs.len().try_into())]
     techs_size: i16,
-    #[br(count = techs_size)]
+    #[br(count = techs_size, args { inner: (version,) })]
+    #[bw(args(*version,))]
     pub techs: Vec<Tech>,
 
     pub time_slice: u32,
@@ -133,6 +138,9 @@ pub struct DatFile {
     pub unit_hit_point_total: u32,
     pub razing_kill_rate: u32,
     pub razing_kill_total: u32,
+
+    #[br(args(version))]
+    #[bw(args(*version))]
     pub tech_tree: TechTree,
 }
 

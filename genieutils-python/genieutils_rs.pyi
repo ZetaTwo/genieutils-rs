@@ -32,6 +32,7 @@ class Task:
     resource_deposit_sound_id: int
     wwise_resource_gathering_sound_id: int
     wwise_resource_deposit_sound_id: int
+    enabled: int
 
 class ResourceStorage:
     storage_type: int
@@ -99,6 +100,11 @@ class Type50:
     displayed_range: float
     displayed_reload_time: float
     blast_damage: float
+    damage_reflection: float
+    friendly_fire_damage: float
+    interrupt_frame: int
+    garrison_firepower: float
+    attack_graphic_2: int
 
 class Projectile:
     projectile_type: int
@@ -113,11 +119,15 @@ class ResourceCost:
     amount: int
     flag: int
 
+class TrainLocation:
+    train_time: int
+    unit_id: int
+    button_id: int
+    hot_key_id: int
+
 class Creatable:
     resource_costs: Tuple[ResourceCost, ResourceCost, ResourceCost]
-    train_time: int
-    train_location_id: int
-    button_id: int
+    train_locations: List[TrainLocation]
     rear_attack_modifier: float
     flank_attack_modifier: float
     creatable_type: int
@@ -126,10 +136,19 @@ class Creatable:
     spawning_graphic: int
     upgrade_graphic: int
     hero_glow_graphic: int
+    idle_attack_graphic: int
     max_charge: float
     recharge_rate: float
     charge_event: int
     charge_type: int
+    charge_target: int
+    charge_projectile_unit: int
+    attack_priority: int
+    invulnerability_level: float
+    button_icon_id: int
+    button_short_tooltip_id: int
+    button_extended_tooltip_id: int
+    button_hotkey_action: int
     min_conversion_time_mod: float
     max_conversion_time_mod: float
     conversion_chance_mod: float
@@ -219,7 +238,7 @@ class Unit:
     minimap_color: int
     language_dll_help: int
     language_dll_hotkey_text: int
-    hot_key: int
+    hot_key: Optional[int]
     recyclable: int
     enable_auto_gather: int
     create_doppelganger_on_death: int
@@ -528,6 +547,12 @@ class ResearchResourceCost:
     amount: int
     flag: int
 
+class ResearchLocation:
+    location_id: int
+    research_time: int
+    button_id: int
+    hot_key_id: int
+
 class Tech:
     required_techs: Tuple[int, int, int, int, int, int]
     resource_costs: Tuple[
@@ -536,19 +561,16 @@ class Tech:
     required_tech_count: int
     civ: int
     full_tech_mode: int
-    research_location: int
     language_dll_name: int
     language_dll_description: int
-    research_time: int
     effect_id: int
     tech_type: int
     icon_id: int
-    button_id: int
     language_dll_help: int
     language_dll_tech_tree: int
-    hot_key: int
     name: str
     repeatable: int
+    research_locations: List[ResearchLocation]
 
 class Common:
     slots_used: int

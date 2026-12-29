@@ -6,8 +6,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "pyo3")]
 use pyo3::prelude::*;
 
-use crate::common::DebugString;
-use crate::common::UnitType;
+use crate::common::{read_string_id, write_since, write_string_id, DebugString, UnitType};
 use crate::task::Task;
 use crate::versions::Version;
 
@@ -30,6 +29,7 @@ pub struct DamageGraphic {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct DeadFish {
@@ -46,12 +46,27 @@ pub struct DeadFish {
     pub max_yaw_per_second_moving: f32,
     pub stationary_yaw_revolution_time: f32,
     pub max_yaw_per_second_stationary: f32,
+
+    /// Stored since 7.1, 1.0 before that
+    #[br(if(version >= Version::Ver71, 1.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "min_collision_size_multiplier", 1.0))]
     pub min_collision_size_multiplier: f32,
+}
+
+/// The number of drop sites of every unit before 7.8
+fn fixed_drop_sites(version: Version) -> i16 {
+    if version >= Version::Ver72 {
+        3
+    } else {
+        2
+    }
 }
 
 #[binrw]
 #[br(import(version: Version))]
 #[bw(import(version: Version))]
+#[bw(assert(version >= Version::Ver78 || drop_sites.len() == fixed_drop_sites(version) as usize, "version {} stores exactly {} drop sites per unit, got {}", version, fixed_drop_sites(version), drop_sites.len()))]
+#[bw(assert(version >= Version::Ver72 || tasks.is_empty(), "version {} does not store tasks per unit", version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Bird {
@@ -60,11 +75,12 @@ pub struct Bird {
     pub work_rate: f32,
 
     #[br(temp)]
-    #[br(if(version > Version::Ver77, 3))]
-    #[bw(if(version > Version::Ver77))]
+    #[br(if(version >= Version::Ver78, fixed_drop_sites(version)))]
+    #[bw(if(version >= Version::Ver78))]
     #[bw(try_calc = drop_sites.len().try_into())]
     drop_sites_size: i16,
 
+    /// Exactly 2 entries before 7.2 and 3 before 7.8
     #[br(count = drop_sites_size)]
     pub drop_sites: Vec<i16>,
 
@@ -75,11 +91,13 @@ pub struct Bird {
     pub wwise_move_sound_id: i32,
     pub run_pattern: u8,
 
-    #[br(temp)]
-    #[bw(try_calc = tasks.len().try_into())]
+    #[br(temp, if(version >= Version::Ver72))]
+    #[bw(if(version >= Version::Ver72), try_calc = tasks.len().try_into())]
     tasks_size: i16,
 
-    #[br(count = tasks_size)]
+    /// Stored since 7.2, see [`crate::UnitHeaders`] for earlier versions
+    #[br(count = tasks_size, args { inner: (version,) })]
+    #[bw(args(version,))]
     pub tasks: Vec<Task>,
 }
 
@@ -92,6 +110,7 @@ pub struct AttackOrArmor {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Type50 {
@@ -112,7 +131,12 @@ pub struct Type50 {
     pub armours: Vec<AttackOrArmor>,
 
     pub defense_terrain_bonus: i16,
+
+    /// Stored since 7.3, 0.0 before that
+    #[br(if(version >= Version::Ver73, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver73, "bonus_damage_resistance", 0.0))]
     pub bonus_damage_resistance: f32,
+
     pub max_range: f32,
     pub blast_width: f32,
     pub reload_time: f32,
@@ -129,7 +153,36 @@ pub struct Type50 {
     pub displayed_attack: i16,
     pub displayed_range: f32,
     pub displayed_reload_time: f32,
+
+    /// Stored since 7.7, 0.0 before that
+    #[br(if(version >= Version::Ver77, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver77, "blast_damage", 0.0))]
     pub blast_damage: f32,
+
+    /// Stored since 7.9, 0.0 before that
+    #[br(if(version >= Version::Ver79, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver79, "damage_reflection", 0.0))]
+    pub damage_reflection: f32,
+
+    /// Stored since 7.9, 1.0 before that
+    #[br(if(version >= Version::Ver79, 1.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver79, "friendly_fire_damage", 1.0))]
+    pub friendly_fire_damage: f32,
+
+    /// Stored since 8.4, -1 before that
+    #[br(if(version >= Version::Ver84, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver84, "interrupt_frame", -1))]
+    pub interrupt_frame: i16,
+
+    /// Stored since 8.4, 0.0 before that
+    #[br(if(version >= Version::Ver84, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver84, "garrison_firepower", 0.0))]
+    pub garrison_firepower: f32,
+
+    /// Stored since 8.4, -1 before that
+    #[br(if(version >= Version::Ver84, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver84, "attack_graphic_2", -1))]
+    pub attack_graphic_2: i16,
 }
 
 #[binrw]
@@ -153,28 +206,138 @@ pub struct ResourceCost {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
+pub struct TrainLocation {
+    pub train_time: i16,
+    pub unit_id: i16,
+    pub button_id: u8,
+
+    /// Stored since 8.7, 16_000 before that, see [`Unit::hot_key`] for those versions
+    #[br(if(version >= Version::Ver87, 16_000))]
+    #[bw(write_with = write_since, args(version, Version::Ver87, "hot_key_id", 16_000))]
+    pub hot_key_id: i32,
+}
+
+#[binrw]
+#[brw(import(version: Version))]
+#[bw(assert(version >= Version::Ver86 || train_locations.len() == 1, "version {} stores exactly one train location per unit, got {}", version, train_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Creatable {
     pub resource_costs: (ResourceCost, ResourceCost, ResourceCost),
-    pub train_time: i16,
-    pub train_location_id: i16,
-    pub button_id: u8,
+
+    #[br(temp, if(version >= Version::Ver86, 1))]
+    #[bw(if(version >= Version::Ver86), try_calc = train_locations.len().try_into())]
+    train_location_count: i16,
+
+    /// Exactly one entry before 8.6
+    #[br(count = train_location_count, args { inner: (version,) })]
+    #[bw(args(version,))]
+    pub train_locations: Vec<TrainLocation>,
+
     pub rear_attack_modifier: f32,
     pub flank_attack_modifier: f32,
     pub creatable_type: u8,
     pub hero_mode: u8,
     pub garrison_graphic: i32,
+
+    /// Stored since 7.1, -1 before that
+    #[br(if(version >= Version::Ver71, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "spawning_graphic", -1))]
     pub spawning_graphic: i16,
+
+    /// Stored since 7.1, -1 before that
+    #[br(if(version >= Version::Ver71, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "upgrade_graphic", -1))]
     pub upgrade_graphic: i16,
+
+    /// Stored since 7.4, -1 before that
+    #[br(if(version >= Version::Ver74, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver74, "hero_glow_graphic", -1))]
     pub hero_glow_graphic: i16,
+
+    /// Stored since 8.3, -1 before that
+    #[br(if(version >= Version::Ver83, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver83, "idle_attack_graphic", -1))]
+    pub idle_attack_graphic: i16,
+
+    /// Stored since 7.3, 0.0 before that
+    #[br(if(version >= Version::Ver73, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver73, "max_charge", 0.0))]
     pub max_charge: f32,
+
+    /// Stored since 7.3, 0.0 before that
+    #[br(if(version >= Version::Ver73, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver73, "recharge_rate", 0.0))]
     pub recharge_rate: f32,
+
+    /// Stored since 7.3, 0 before that
+    #[br(if(version >= Version::Ver73, 0))]
+    #[bw(write_with = write_since, args(version, Version::Ver73, "charge_event", 0))]
     pub charge_event: i16,
+
+    /// Stored since 7.3, 0 before that
+    #[br(if(version >= Version::Ver73, 0))]
+    #[bw(write_with = write_since, args(version, Version::Ver73, "charge_type", 0))]
     pub charge_type: i16,
+
+    /// Stored since 8.0, 0 before that
+    #[br(if(version >= Version::Ver80, 0))]
+    #[bw(write_with = write_since, args(version, Version::Ver80, "charge_target", 0))]
+    pub charge_target: i16,
+
+    /// Stored since 8.2, -1 before that
+    #[br(if(version >= Version::Ver82, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver82, "charge_projectile_unit", -1))]
+    pub charge_projectile_unit: i32,
+
+    /// Stored since 8.2, 0 before that
+    #[br(if(version >= Version::Ver82, 0))]
+    #[bw(write_with = write_since, args(version, Version::Ver82, "attack_priority", 0))]
+    pub attack_priority: u8,
+
+    /// Stored since 8.2, 0.0 before that
+    #[br(if(version >= Version::Ver82, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver82, "invulnerability_level", 0.0))]
+    pub invulnerability_level: f32,
+
+    /// Stored since 8.1, -1 before that
+    #[br(if(version >= Version::Ver81, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver81, "button_icon_id", -1))]
+    pub button_icon_id: i16,
+
+    /// Stored since 8.1, -1 before that
+    #[br(if(version >= Version::Ver81, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver81, "button_short_tooltip_id", -1))]
+    pub button_short_tooltip_id: i32,
+
+    /// Stored since 8.1, -1 before that
+    #[br(if(version >= Version::Ver81, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver81, "button_extended_tooltip_id", -1))]
+    pub button_extended_tooltip_id: i32,
+
+    /// Stored since 8.1, -1 before that
+    #[br(if(version >= Version::Ver81, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver81, "button_hotkey_action", -1))]
+    pub button_hotkey_action: i16,
+
+    /// Stored since 7.6, 0.0 before that
+    #[br(if(version >= Version::Ver76, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver76, "min_conversion_time_mod", 0.0))]
     pub min_conversion_time_mod: f32,
+
+    /// Stored since 7.6, 0.0 before that
+    #[br(if(version >= Version::Ver76, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver76, "max_conversion_time_mod", 0.0))]
     pub max_conversion_time_mod: f32,
+
+    /// Stored since 7.6, 0.0 before that
+    #[br(if(version >= Version::Ver76, 0.0))]
+    #[bw(write_with = write_since, args(version, Version::Ver76, "conversion_chance_mod", 0.0))]
     pub conversion_chance_mod: f32,
+
     pub total_projectiles: f32,
     pub max_total_projectiles: u8,
     pub projectile_spawning_area: (f32, f32, f32),
@@ -194,15 +357,33 @@ pub struct BuildingAnnex {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Building {
     pub construction_graphic_id: i16,
     pub snow_graphic_id: i16,
+
+    /// Stored since 7.1, -1 before that
+    #[br(if(version >= Version::Ver71, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "destruction_graphic_id", -1))]
     pub destruction_graphic_id: i16,
+
+    /// Stored since 7.1, -1 before that
+    #[br(if(version >= Version::Ver71, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "destruction_rubble_graphic_id", -1))]
     pub destruction_rubble_graphic_id: i16,
+
+    /// Stored since 7.1, -1 before that
+    #[br(if(version >= Version::Ver71, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "researching_graphic", -1))]
     pub researching_graphic: i16,
+
+    /// Stored since 7.1, -1 before that
+    #[br(if(version >= Version::Ver71, -1))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "research_completed_graphic", -1))]
     pub research_completed_graphic: i16,
+
     pub adjacent_mode: u8,
     pub graphics_angle: i16,
     pub disappears_when_built: u8,
@@ -225,16 +406,31 @@ pub struct Building {
     pub looting_table: (u8, u8, u8, u8, u8, u8),
 }
 
+/// Unit types are cumulative, except for AoeTrees which has none of the optional sections
+fn has_section(unit_type: u8, first_type: UnitType) -> bool {
+    unit_type >= first_type && unit_type != UnitType::AoeTrees
+}
+
 #[binrw]
 #[br(import(version: Version))]
 #[bw(import(version: Version))]
+#[bw(assert(hot_key.is_some() == (version < Version::Ver87), "unit {}: hot_key must be set before version 8.7, and in the train locations instead since then, but the version is {}", id, version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Unit {
     pub unit_type: u8,
     pub id: i16,
+
+    /// 16 bits wide before 7.2
+    #[br(parse_with = read_string_id, args(version >= Version::Ver72))]
+    #[bw(write_with = write_string_id, args(version >= Version::Ver72))]
     pub language_dll_name: i32,
+
+    /// 16 bits wide before 7.2
+    #[br(parse_with = read_string_id, args(version >= Version::Ver72))]
+    #[bw(write_with = write_string_id, args(version >= Version::Ver72))]
     pub language_dll_creation: i32,
+
     pub unit_class: i16,
     pub standing_graphic: (i16, i16),
     pub dying_graphic: i16,
@@ -275,7 +471,11 @@ pub struct Unit {
     pub minimap_color: u8,
     pub language_dll_help: i32,
     pub language_dll_hotkey_text: i32,
-    pub hot_key: i32,
+
+    /// `Some` before 8.7, moved to [`TrainLocation::hot_key_id`] since
+    #[br(if(version < Version::Ver87))]
+    pub hot_key: Option<i32>,
+
     pub recyclable: u8,
     pub enable_auto_gather: u8,
     pub create_doppelganger_on_death: u8,
@@ -314,34 +514,38 @@ pub struct Unit {
     pub copy_id: i16,
     pub base_id: i16,
 
-    #[br(if(unit_type >= UnitType::Flag))]
-    #[bw(if(*unit_type >= UnitType::Flag))]
+    #[br(if(has_section(unit_type, UnitType::Flag)))]
+    #[bw(if(has_section(*unit_type, UnitType::Flag)))]
     pub speed: Option<f32>,
 
-    #[br(if(unit_type >= UnitType::DeadFish))]
-    #[bw(if(*unit_type >= UnitType::DeadFish))]
+    #[br(if(has_section(unit_type, UnitType::DeadFish)))]
+    #[bw(if(has_section(*unit_type, UnitType::DeadFish)))]
+    #[brw(args(version))]
     pub dead_fish: Option<DeadFish>,
 
-    #[br(if(unit_type >= UnitType::Bird))]
-    #[bw(if(*unit_type >= UnitType::Bird))]
+    #[br(if(has_section(unit_type, UnitType::Bird)))]
+    #[bw(if(has_section(*unit_type, UnitType::Bird)))]
     #[bw(args(version))]
     #[br(args(version))]
     pub bird: Option<Bird>,
 
-    #[br(if(unit_type >= UnitType::Combatant))]
-    #[bw(if(*unit_type >= UnitType::Combatant))]
+    #[br(if(has_section(unit_type, UnitType::Combatant)))]
+    #[bw(if(has_section(*unit_type, UnitType::Combatant)))]
+    #[brw(args(version))]
     pub type_50: Option<Type50>,
 
     #[br(if(unit_type == UnitType::Projectile))]
     #[bw(if(*unit_type == UnitType::Projectile))]
     pub projectile: Option<Projectile>,
 
-    #[br(if(unit_type >= UnitType::Creatable))]
-    #[bw(if(*unit_type >= UnitType::Creatable))]
+    #[br(if(has_section(unit_type, UnitType::Creatable)))]
+    #[bw(if(has_section(*unit_type, UnitType::Creatable)))]
+    #[brw(args(version))]
     pub creatable: Option<Creatable>,
 
     #[br(if(unit_type == UnitType::Building))]
     #[bw(if(*unit_type == UnitType::Building))]
+    #[brw(args(version))]
     pub building: Option<Building>,
 }
 
@@ -357,6 +561,7 @@ mod python {
     use super::Projectile;
     use super::ResourceCost;
     use super::ResourceStorage;
+    use super::TrainLocation;
     use super::Type50;
     use super::Unit;
 
@@ -552,6 +757,11 @@ mod python {
         displayed_range: f32,
         displayed_reload_time: f32,
         blast_damage: f32,
+        damage_reflection: f32,
+        friendly_fire_damage: f32,
+        interrupt_frame: i16,
+        garrison_firepower: f32,
+        attack_graphic_2: i16,
     }
 
     impl<'py> IntoPyObject<'py> for Type50 {
@@ -583,6 +793,11 @@ mod python {
                 displayed_range: self.displayed_range,
                 displayed_reload_time: self.displayed_reload_time,
                 blast_damage: self.blast_damage,
+                damage_reflection: self.damage_reflection,
+                friendly_fire_damage: self.friendly_fire_damage,
+                interrupt_frame: self.interrupt_frame,
+                garrison_firepower: self.garrison_firepower,
+                attack_graphic_2: self.attack_graphic_2,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -645,14 +860,38 @@ mod python {
         }
     }
 
+    #[pyclass(name = "TrainLocation", module = "genieutils_rspy")]
+    #[pyo3(get_all, set_all)]
+    pub struct PyTrainLocation {
+        train_time: i16,
+        unit_id: i16,
+        button_id: u8,
+        hot_key_id: i32,
+    }
+
+    impl<'py> IntoPyObject<'py> for TrainLocation {
+        type Target = PyTrainLocation;
+        type Output = Bound<'py, Self::Target>;
+        type Error = PyErr;
+
+        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
+            let res = PyTrainLocation {
+                train_time: self.train_time,
+                unit_id: self.unit_id,
+                button_id: self.button_id,
+                hot_key_id: self.hot_key_id,
+            };
+
+            Ok(Py::new(py, res)?.into_bound(py))
+        }
+    }
+
     #[pyclass(name = "Creatable", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
     pub struct PyCreatable {
         resource_costs: Py<PyTuple>,
-        train_time: i16,
-        train_location_id: i16,
-        button_id: u8,
+        train_locations: Py<PyList>,
         rear_attack_modifier: f32,
         flank_attack_modifier: f32,
         creatable_type: u8,
@@ -661,10 +900,19 @@ mod python {
         spawning_graphic: i16,
         upgrade_graphic: i16,
         hero_glow_graphic: i16,
+        idle_attack_graphic: i16,
         max_charge: f32,
         recharge_rate: f32,
         charge_event: i16,
         charge_type: i16,
+        charge_target: i16,
+        charge_projectile_unit: i32,
+        attack_priority: u8,
+        invulnerability_level: f32,
+        button_icon_id: i16,
+        button_short_tooltip_id: i32,
+        button_extended_tooltip_id: i32,
+        button_hotkey_action: i16,
         min_conversion_time_mod: f32,
         max_conversion_time_mod: f32,
         conversion_chance_mod: f32,
@@ -685,9 +933,11 @@ mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyCreatable {
                 resource_costs: self.resource_costs.into_pyobject(py)?.unbind(),
-                train_time: self.train_time,
-                train_location_id: self.train_location_id,
-                button_id: self.button_id,
+                train_locations: self
+                    .train_locations
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
                 rear_attack_modifier: self.rear_attack_modifier,
                 flank_attack_modifier: self.flank_attack_modifier,
                 creatable_type: self.creatable_type,
@@ -696,10 +946,19 @@ mod python {
                 spawning_graphic: self.spawning_graphic,
                 upgrade_graphic: self.upgrade_graphic,
                 hero_glow_graphic: self.hero_glow_graphic,
+                idle_attack_graphic: self.idle_attack_graphic,
                 max_charge: self.max_charge,
                 recharge_rate: self.recharge_rate,
                 charge_event: self.charge_event,
                 charge_type: self.charge_type,
+                charge_target: self.charge_target,
+                charge_projectile_unit: self.charge_projectile_unit,
+                attack_priority: self.attack_priority,
+                invulnerability_level: self.invulnerability_level,
+                button_icon_id: self.button_icon_id,
+                button_short_tooltip_id: self.button_short_tooltip_id,
+                button_extended_tooltip_id: self.button_extended_tooltip_id,
+                button_hotkey_action: self.button_hotkey_action,
                 min_conversion_time_mod: self.min_conversion_time_mod,
                 max_conversion_time_mod: self.max_conversion_time_mod,
                 conversion_chance_mod: self.conversion_chance_mod,
@@ -860,7 +1119,7 @@ mod python {
         minimap_color: u8,
         language_dll_help: i32,
         language_dll_hotkey_text: i32,
-        hot_key: i32,
+        hot_key: Option<i32>,
         recyclable: u8,
         enable_auto_gather: u8,
         create_doppelganger_on_death: u8,

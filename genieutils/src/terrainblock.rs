@@ -6,10 +6,11 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "pyo3")]
 use pyo3::prelude::*;
 
-use crate::common::DebugString;
 use crate::common::TERRAIN_COUNT;
 use crate::common::TERRAIN_UNITS_SIZE;
 use crate::common::TILE_TYPE_COUNT;
+use crate::common::{write_since, DebugString};
+use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -21,6 +22,7 @@ pub struct FrameData {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Terrain {
@@ -34,7 +36,12 @@ pub struct Terrain {
     pub slp: i32,
     pub shape_ptr: i32,
     pub sound_id: i32,
+
+    /// Stored since 7.1, 0 before that
+    #[br(if(version >= Version::Ver71, 0))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "wwise_sound_id", 0))]
     pub wwise_sound_id: u32,
+
     pub wwise_sound_stop_id: u32,
     pub blend_priority: i32,
     pub blend_type: i32,
@@ -82,6 +89,7 @@ pub struct TileSize {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TerrainBlock {
@@ -95,7 +103,8 @@ pub struct TerrainBlock {
     #[br(count = TILE_TYPE_COUNT)]
     pub tile_sizes: Vec<TileSize>,
     padding_ts: i16,
-    #[br(count = TERRAIN_COUNT)]
+    #[br(count = TERRAIN_COUNT, args { inner: (version,) })]
+    #[bw(args(version,))]
     pub terrains: Vec<Terrain>,
     pub map_min_x: f32,
     pub map_min_y: f32,

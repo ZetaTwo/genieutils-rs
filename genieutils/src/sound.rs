@@ -1,6 +1,7 @@
 use binrw::binrw;
 
-use crate::common::DebugString;
+use crate::common::{write_since, DebugString};
+use crate::versions::Version;
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -20,6 +21,7 @@ pub struct SoundItem {
 }
 
 #[binrw]
+#[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Sound {
@@ -29,7 +31,12 @@ pub struct Sound {
     #[bw(try_calc = items.len().try_into())]
     item_size: i16,
     pub cache_time: i32,
+
+    /// Stored since 7.1, 100 before that
+    #[br(if(version >= Version::Ver71, 100))]
+    #[bw(write_with = write_since, args(version, Version::Ver71, "total_probability", 100))]
     pub total_probability: i16,
+
     #[br(count = item_size)]
     pub items: Vec<SoundItem>,
 }
