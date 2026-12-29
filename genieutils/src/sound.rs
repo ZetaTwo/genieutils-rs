@@ -89,7 +89,7 @@ mod python {
                 play_delay: self.play_delay,
                 cache_time: self.cache_time,
                 total_probability: self.total_probability,
-                items: self.items.into_pyobject(py)?.downcast_into()?.unbind(),
+                items: self.items.into_pyobject(py)?.cast_into()?.unbind(),
             };
             Ok(Py::new(py, res)?.into_bound(py))
         }

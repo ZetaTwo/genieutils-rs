@@ -79,12 +79,12 @@ pub mod python {
                 passable_buildable_dmg_multiplier: self
                     .passable_buildable_dmg_multiplier
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 terrain_pass_graphics: self
                     .terrain_pass_graphics
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
             };
 

@@ -489,14 +489,14 @@ mod python {
                 default_task_id: self.default_task_id,
                 search_radius: self.search_radius,
                 work_rate: self.work_rate,
-                drop_sites: self.drop_sites.into_pyobject(py)?.downcast_into()?.unbind(),
+                drop_sites: self.drop_sites.into_pyobject(py)?.cast_into()?.unbind(),
                 task_swap_group: self.task_swap_group,
                 attack_sound: self.attack_sound,
                 move_sound: self.move_sound,
                 wwise_attack_sound_id: self.wwise_attack_sound_id,
                 wwise_move_sound_id: self.wwise_move_sound_id,
                 run_pattern: self.run_pattern,
-                tasks: self.tasks.into_pyobject(py)?.downcast_into()?.unbind(),
+                tasks: self.tasks.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -562,8 +562,8 @@ mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyType50 {
                 base_armor: self.base_armor,
-                attacks: self.attacks.into_pyobject(py)?.downcast_into()?.unbind(),
-                armours: self.armours.into_pyobject(py)?.downcast_into()?.unbind(),
+                attacks: self.attacks.into_pyobject(py)?.cast_into()?.unbind(),
+                armours: self.armours.into_pyobject(py)?.cast_into()?.unbind(),
                 defense_terrain_bonus: self.defense_terrain_bonus,
                 bonus_damage_resistance: self.bonus_damage_resistance,
                 max_range: self.max_range,
@@ -973,7 +973,7 @@ mod python {
                 damage_graphics: self
                     .damage_graphics
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 selection_sound: self.selection_sound,
                 dying_sound: self.dying_sound,

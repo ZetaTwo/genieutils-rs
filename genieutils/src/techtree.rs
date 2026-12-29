@@ -356,25 +356,21 @@ pub mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTechTree {
                 total_unit_tech_groups: self.total_unit_tech_groups,
-                tech_tree_ages: self
-                    .tech_tree_ages
-                    .into_pyobject(py)?
-                    .downcast_into()?
-                    .unbind(),
+                tech_tree_ages: self.tech_tree_ages.into_pyobject(py)?.cast_into()?.unbind(),
                 building_connections: self
                     .building_connections
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 unit_connections: self
                     .unit_connections
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 research_connections: self
                     .research_connections
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
             };
 

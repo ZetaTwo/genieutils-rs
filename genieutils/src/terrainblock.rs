@@ -238,23 +238,23 @@ pub mod python {
                 animate_last: self.animate_last,
                 frame_changed: self.frame_changed,
                 drawn: self.drawn,
-                frame_data: self.frame_data.into_pyobject(py)?.downcast_into()?.unbind(),
+                frame_data: self.frame_data.into_pyobject(py)?.cast_into()?.unbind(),
                 terrain_to_draw: self.terrain_to_draw,
                 terrain_dimensions: self.terrain_dimensions.into_pyobject(py)?.unbind(),
                 terrain_unit_masked_density: self
                     .terrain_unit_masked_density
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 terrain_unit_id: self
                     .terrain_unit_id
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 terrain_unit_density: self
                     .terrain_unit_density
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 terrain_unit_centering: self
                     .terrain_unit_centering
@@ -262,7 +262,7 @@ pub mod python {
                     .map(|x| x as u16)
                     .collect::<Vec<u16>>() // Needed to avoid Vec<u8> -> bytes conversion
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 number_of_terrain_units_used: self.number_of_terrain_units_used,
                 phantom: self.phantom,
@@ -346,9 +346,9 @@ pub mod python {
                 map_height: self.map_height,
                 world_width: self.world_width,
                 world_height: self.world_height,
-                tile_sizes: self.tile_sizes.into_pyobject(py)?.downcast_into()?.unbind(),
+                tile_sizes: self.tile_sizes.into_pyobject(py)?.cast_into()?.unbind(),
                 padding_ts: self.padding_ts,
-                terrains: self.terrains.into_pyobject(py)?.downcast_into()?.unbind(),
+                terrains: self.terrains.into_pyobject(py)?.cast_into()?.unbind(),
                 map_min_x: self.map_min_x,
                 map_min_y: self.map_min_y,
                 map_max_x: self.map_max_x,

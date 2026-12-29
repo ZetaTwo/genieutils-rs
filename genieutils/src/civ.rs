@@ -83,14 +83,10 @@ mod python {
                 name: self.name.into_pyobject(py)?.unbind(),
                 tech_tree_id: self.tech_tree_id,
                 team_bonus_id: self.team_bonus_id,
-                resources: self.resources.into_pyobject(py)?.downcast_into()?.unbind(),
+                resources: self.resources.into_pyobject(py)?.cast_into()?.unbind(),
                 icon_set: self.icon_set,
-                unit_pointers: self
-                    .unit_pointers
-                    .into_pyobject(py)?
-                    .downcast_into()?
-                    .unbind(),
-                units: self.units.into_pyobject(py)?.downcast_into()?.unbind(),
+                unit_pointers: self.unit_pointers.into_pyobject(py)?.cast_into()?.unbind(),
+                units: self.units.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

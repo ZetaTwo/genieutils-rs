@@ -10,7 +10,10 @@ use pyo3::prelude::*;
 #[cfg_attr(test, derive(Debug))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 //#[cfg_attr( feature = "pyo3", derive(IntoPyObject, FromPyObject))]
-#[cfg_attr(feature = "pyo3", pyclass(module = "genieutils_rspy", eq, eq_int))]
+#[cfg_attr(
+    feature = "pyo3",
+    pyclass(module = "genieutils_rspy", eq, eq_int, from_py_object)
+)]
 #[brw(little)]
 pub enum Version {
     #[brw(magic = b"VER 7.1\x00")]

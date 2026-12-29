@@ -341,21 +341,13 @@ pub mod python {
                 land_coverage: self.land_coverage,
                 unused_id: self.unused_id,
                 map_lands_ptr: self.map_lands_ptr,
-                map_lands: self.map_lands.into_pyobject(py)?.downcast_into()?.unbind(),
+                map_lands: self.map_lands.into_pyobject(py)?.cast_into()?.unbind(),
                 map_terrains_ptr: self.map_terrains_ptr,
-                map_terrains: self
-                    .map_terrains
-                    .into_pyobject(py)?
-                    .downcast_into()?
-                    .unbind(),
+                map_terrains: self.map_terrains.into_pyobject(py)?.cast_into()?.unbind(),
                 map_units_ptr: self.map_units_ptr,
-                map_units: self.map_units.into_pyobject(py)?.downcast_into()?.unbind(),
+                map_units: self.map_units.into_pyobject(py)?.cast_into()?.unbind(),
                 map_elevations_ptr: self.map_elevations_ptr,
-                map_elevations: self
-                    .map_elevations
-                    .into_pyobject(py)?
-                    .downcast_into()?
-                    .unbind(),
+                map_elevations: self.map_elevations.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -378,8 +370,8 @@ pub mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyRandomMaps {
                 random_maps_ptr: self.random_maps_ptr,
-                map_info_1: self.map_info_1.into_pyobject(py)?.downcast_into()?.unbind(),
-                map_info_2: self.map_info_2.into_pyobject(py)?.downcast_into()?.unbind(),
+                map_info_1: self.map_info_1.into_pyobject(py)?.cast_into()?.unbind(),
+                map_info_2: self.map_info_2.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

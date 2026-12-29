@@ -13,7 +13,10 @@ pub(crate) const TERRAIN_UNITS_SIZE: usize = 30;
 #[derive(Clone, Copy, PartialEq, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 //#[cfg_attr( feature = "pyo3", derive(IntoPyObject, FromPyObject))]
-#[cfg_attr(feature = "pyo3", pyclass(module = "genieutils_rspy", eq, eq_int))]
+#[cfg_attr(
+    feature = "pyo3",
+    pyclass(module = "genieutils_rspy", eq, eq_int, from_py_object)
+)]
 /// Genie engine unit type
 pub enum UnitType {
     EyeCandy = 10,
@@ -79,8 +82,10 @@ mod python {
     use pyo3::prelude::*;
     use pyo3::types::PyString;
 
-    impl<'py> FromPyObject<'py> for DebugString {
-        fn extract_bound(ob: &Bound<'py, PyAny>) -> PyResult<Self> {
+    impl<'py> FromPyObject<'_, 'py> for DebugString {
+        type Error = PyErr;
+
+        fn extract(ob: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
             let res = DebugString {
                 int_str: ob.extract()?,
             };

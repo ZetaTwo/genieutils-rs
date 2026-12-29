@@ -85,7 +85,7 @@ mod python {
                 effect_commands: self
                     .effect_commands
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
             };
 

@@ -54,7 +54,7 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTaskList {
-                task_list: self.task_list.into_pyobject(py)?.downcast_into()?.unbind(),
+                task_list: self.task_list.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

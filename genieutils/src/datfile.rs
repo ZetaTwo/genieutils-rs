@@ -228,40 +228,32 @@ pub mod python {
                 float_ptr_terrain_tables: self
                     .float_ptr_terrain_tables
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 terrain_pass_graphic_pointers: self
                     .terrain_pass_graphic_pointers
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
                 terrain_restrictions: self
                     .terrain_restrictions
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
-                player_colours: self
-                    .player_colours
-                    .into_pyobject(py)?
-                    .downcast_into()?
-                    .unbind(),
-                sounds: self.sounds.into_pyobject(py)?.downcast_into()?.unbind(),
+                player_colours: self.player_colours.into_pyobject(py)?.cast_into()?.unbind(),
+                sounds: self.sounds.into_pyobject(py)?.cast_into()?.unbind(),
                 graphic_pointers: self
                     .graphic_pointers
                     .into_pyobject(py)?
-                    .downcast_into()?
+                    .cast_into()?
                     .unbind(),
-                graphics: self.graphics.into_pyobject(py)?.downcast_into()?.unbind(),
+                graphics: self.graphics.into_pyobject(py)?.cast_into()?.unbind(),
                 terrain_block: self.terrain_block.into_pyobject(py)?.unbind(),
                 random_maps: self.random_maps.into_pyobject(py)?.unbind(),
-                effects: self.effects.into_pyobject(py)?.downcast_into()?.unbind(),
-                unit_headers: self
-                    .unit_headers
-                    .into_pyobject(py)?
-                    .downcast_into()?
-                    .unbind(),
-                civs: self.civs.into_pyobject(py)?.downcast_into()?.unbind(),
-                techs: self.techs.into_pyobject(py)?.downcast_into()?.unbind(),
+                effects: self.effects.into_pyobject(py)?.cast_into()?.unbind(),
+                unit_headers: self.unit_headers.into_pyobject(py)?.cast_into()?.unbind(),
+                civs: self.civs.into_pyobject(py)?.cast_into()?.unbind(),
+                techs: self.techs.into_pyobject(py)?.cast_into()?.unbind(),
                 time_slice: self.time_slice,
                 unit_kill_rate: self.unit_kill_rate,
                 unit_kill_total: self.unit_kill_total,
