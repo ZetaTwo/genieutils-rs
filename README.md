@@ -49,6 +49,12 @@ datfile.tech_tree[22].attribute_cost[0].amount = 69
 Path("modded.dat").write_bytes(datfile.pack())
 ```
 
+All types can be created by passing their fields, for example `RgeEffect(name="Example", effect_list=[])`.
+
+## Names
+
+Types and fields have their original names from the game, which most other tools don't use. See [NAMES.md](NAMES.md) for a list of both.
+
 ## Supported dat versions
 
 The version is read from the file, and a file is saved in the version it was read from. Unknown versions are rejected with an error.
