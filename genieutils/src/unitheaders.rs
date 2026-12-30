@@ -3,16 +3,12 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::task::Task;
 use crate::versions::Version;
 
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TaskList {
     #[br(temp)]
     #[bw(try_calc = task_list.len().try_into())]
@@ -26,7 +22,6 @@ pub struct TaskList {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct UnitHeaders {
     pub exists: u8,
 
@@ -41,7 +36,7 @@ pub mod python {
     use super::TaskList;
 
     use super::UnitHeaders;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyAny;
     use pyo3::types::PyList;
@@ -51,6 +46,8 @@ pub mod python {
     pub struct PyTaskList {
         task_list: Py<PyList>,
     }
+
+    impl_from_python!(TaskList, PyTaskList { task_list });
 
     impl<'py> IntoPyObject<'py> for TaskList {
         type Target = PyTaskList;
@@ -72,6 +69,8 @@ pub mod python {
         exists: u8,
         task_list: Py<PyAny>,
     }
+
+    impl_from_python!(UnitHeaders, PyUnitHeaders { exists, task_list });
     impl<'py> IntoPyObject<'py> for UnitHeaders {
         type Target = PyUnitHeaders;
         type Output = Bound<'py, Self::Target>;

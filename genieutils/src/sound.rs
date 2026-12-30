@@ -6,12 +6,8 @@ use crate::versions::Version;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct SoundItem {
     pub filename: DebugString,
     pub resource_id: i32,
@@ -23,7 +19,6 @@ pub struct SoundItem {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Sound {
     pub id: i16,
     pub play_delay: i16,
@@ -45,6 +40,7 @@ pub struct Sound {
 mod python {
     use super::Sound;
     use super::SoundItem;
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     #[pyclass(name = "SoundItem", module = "genieutils_rspy")]
@@ -56,6 +52,17 @@ mod python {
         pub civilization: i16,
         pub icon_set: i16,
     }
+
+    impl_from_python!(
+        SoundItem,
+        PySoundItem {
+            filename,
+            resource_id,
+            probability,
+            civilization,
+            icon_set
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for SoundItem {
         type Target = PySoundItem;
@@ -84,6 +91,17 @@ mod python {
         pub total_probability: i16,
         pub items: Py<PyList>,
     }
+
+    impl_from_python!(
+        Sound,
+        PySound {
+            id,
+            play_delay,
+            cache_time,
+            total_probability,
+            items
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Sound {
         type Target = PySound;

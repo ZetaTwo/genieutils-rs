@@ -3,12 +3,8 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct PlayerColour {
     pub id: i32,
     pub player_color_base: i32,
@@ -24,6 +20,7 @@ pub struct PlayerColour {
 #[cfg(feature = "pyo3")]
 mod python {
     use super::PlayerColour;
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
 
     #[pyclass(name = "PlayerColour", module = "genieutils_rspy")]
@@ -39,6 +36,21 @@ mod python {
         pub minimap_color_3: i32,
         pub statistics_text: i32,
     }
+
+    impl_from_python!(
+        PlayerColour,
+        PyPlayerColour {
+            id,
+            player_color_base,
+            unit_outline_color,
+            unit_selection_color_1,
+            unit_selection_color_2,
+            minimap_color,
+            minimap_color_2,
+            minimap_color_3,
+            statistics_text
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for PlayerColour {
         type Target = PyPlayerColour;

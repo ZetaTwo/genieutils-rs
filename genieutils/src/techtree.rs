@@ -3,14 +3,10 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Common {
     pub slots_used: i32,
     pub unit_research: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
@@ -19,7 +15,6 @@ pub struct Common {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TechTreeAge {
     pub id: i32,
     pub status: u8,
@@ -52,7 +47,6 @@ pub struct TechTreeAge {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct BuildingConnection {
     pub id: i32,
     pub status: u8,
@@ -83,7 +77,6 @@ pub struct BuildingConnection {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct UnitConnection {
     pub id: i32,
     pub status: u8,
@@ -103,7 +96,6 @@ pub struct UnitConnection {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct ResearchConnection {
     pub id: i32,
     pub status: u8,
@@ -134,7 +126,6 @@ pub struct ResearchConnection {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TechTree {
     #[br(temp)]
     #[bw(try_calc = tech_tree_ages.len().try_into())]
@@ -172,6 +163,7 @@ pub mod python {
     use super::TechTree;
     use super::TechTreeAge;
     use super::UnitConnection;
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     #[pyclass(name = "Common", module = "genieutils_rspy")]
@@ -181,6 +173,15 @@ pub mod python {
         pub unit_research: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
         pub mode: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
     }
+
+    impl_from_python!(
+        Common,
+        PyCommon {
+            slots_used,
+            unit_research,
+            mode
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Common {
         type Target = PyCommon;
@@ -212,6 +213,23 @@ pub mod python {
         max_age_length: u8,
         line_mode: i32,
     }
+
+    impl_from_python!(
+        TechTreeAge,
+        PyTechTreeAge {
+            id,
+            status,
+            buildings,
+            units,
+            techs,
+            common,
+            num_building_levels,
+            buildings_per_zone,
+            group_length_per_zone,
+            max_age_length,
+            line_mode
+        }
+    );
     impl<'py> IntoPyObject<'py> for TechTreeAge {
         type Target = PyTechTreeAge;
         type Output = Bound<'py, Self::Target>;
@@ -250,6 +268,23 @@ pub mod python {
         line_mode: i32,
         enabling_research: i32,
     }
+
+    impl_from_python!(
+        BuildingConnection,
+        PyBuildingConnection {
+            id,
+            status,
+            buildings,
+            units,
+            techs,
+            common,
+            location_in_age,
+            units_techs_total,
+            units_techs_first,
+            line_mode,
+            enabling_research
+        }
+    );
     impl<'py> IntoPyObject<'py> for BuildingConnection {
         type Target = PyBuildingConnection;
         type Output = Bound<'py, Self::Target>;
@@ -287,6 +322,22 @@ pub mod python {
         line_mode: i32,
         enabling_research: i32,
     }
+
+    impl_from_python!(
+        UnitConnection,
+        PyUnitConnection {
+            id,
+            status,
+            upper_building,
+            common,
+            vertical_line,
+            units,
+            location_in_age,
+            required_research,
+            line_mode,
+            enabling_research
+        }
+    );
     impl<'py> IntoPyObject<'py> for UnitConnection {
         type Target = PyUnitConnection;
         type Output = Bound<'py, Self::Target>;
@@ -323,6 +374,22 @@ pub mod python {
         location_in_age: i32,
         line_mode: i32,
     }
+
+    impl_from_python!(
+        ResearchConnection,
+        PyResearchConnection {
+            id,
+            status,
+            upper_building,
+            buildings,
+            units,
+            techs,
+            common,
+            vertical_line,
+            location_in_age,
+            line_mode
+        }
+    );
     impl<'py> IntoPyObject<'py> for ResearchConnection {
         type Target = PyResearchConnection;
         type Output = Bound<'py, Self::Target>;
@@ -354,6 +421,17 @@ pub mod python {
         pub unit_connections: Py<PyList>,
         pub research_connections: Py<PyList>,
     }
+
+    impl_from_python!(
+        TechTree,
+        PyTechTree {
+            total_unit_tech_groups,
+            tech_tree_ages,
+            building_connections,
+            unit_connections,
+            research_connections
+        }
+    );
     impl<'py> IntoPyObject<'py> for TechTree {
         type Target = PyTechTree;
         type Output = Bound<'py, Self::Target>;

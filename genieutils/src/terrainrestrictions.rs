@@ -3,12 +3,8 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TerrainPassGraphic {
     pub exit_tile_sprite_id: i32,
     pub enter_tile_sprite_id: i32,
@@ -18,7 +14,6 @@ pub struct TerrainPassGraphic {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 #[br(import(terrain_count: usize))]
 #[bw(assert(passable_buildable_dmg_multiplier.len() == terrain_pass_graphics.len(), "terrain restriciton lists lengths unmatched: {} != {}", passable_buildable_dmg_multiplier.len(), terrain_pass_graphics.len()))]
 pub struct TerrainRestriction {
@@ -32,7 +27,7 @@ pub struct TerrainRestriction {
 pub mod python {
     use super::TerrainPassGraphic;
     use super::TerrainRestriction;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
 
@@ -44,6 +39,16 @@ pub mod python {
         pub walk_tile_sprite_id: i32,
         pub walk_sprite_rate: i32,
     }
+
+    impl_from_python!(
+        TerrainPassGraphic,
+        PyTerrainPassGraphic {
+            exit_tile_sprite_id,
+            enter_tile_sprite_id,
+            walk_tile_sprite_id,
+            walk_sprite_rate
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for TerrainPassGraphic {
         type Target = PyTerrainPassGraphic;
@@ -68,6 +73,14 @@ pub mod python {
         pub passable_buildable_dmg_multiplier: Py<PyList>,
         pub terrain_pass_graphics: Py<PyList>,
     }
+
+    impl_from_python!(
+        TerrainRestriction,
+        PyTerrainRestriction {
+            passable_buildable_dmg_multiplier,
+            terrain_pass_graphics
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for TerrainRestriction {
         type Target = PyTerrainRestriction;

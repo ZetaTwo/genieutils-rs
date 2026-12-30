@@ -3,16 +3,12 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::common::{read_string_id, write_since, write_string_id, DebugString, UnitType};
 use crate::task::Task;
 use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct ResourceStorage {
     pub storage_type: i16,
     pub amount: f32,
@@ -21,7 +17,6 @@ pub struct ResourceStorage {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct DamageGraphic {
     pub graphic_id: i16,
     pub damage_percent: i16,
@@ -31,7 +26,6 @@ pub struct DamageGraphic {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct DeadFish {
     pub walking_graphic: i16,
     pub running_graphic: i16,
@@ -68,7 +62,6 @@ fn fixed_drop_sites(version: Version) -> i16 {
 #[bw(assert(version >= Version::Ver78 || drop_sites.len() == fixed_drop_sites(version) as usize, "version {} stores exactly {} drop sites per unit, got {}", version, fixed_drop_sites(version), drop_sites.len()))]
 #[bw(assert(version >= Version::Ver72 || tasks.is_empty(), "version {} does not store tasks per unit", version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Bird {
     pub default_task_id: i16,
     pub search_radius: f32,
@@ -103,7 +96,6 @@ pub struct Bird {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct AttackOrArmor {
     pub attribute_class: i16,
     pub amount: i16,
@@ -112,7 +104,6 @@ pub struct AttackOrArmor {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Type50 {
     pub base_armor: i16,
 
@@ -187,7 +178,6 @@ pub struct Type50 {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Projectile {
     pub projectile_type: u8,
     pub smart_mode: u8,
@@ -198,7 +188,6 @@ pub struct Projectile {
 }
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct ResourceCost {
     pub cost_type: i16,
     pub amount: i16,
@@ -208,7 +197,6 @@ pub struct ResourceCost {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TrainLocation {
     pub train_time: i16,
     pub unit_id: i16,
@@ -224,7 +212,6 @@ pub struct TrainLocation {
 #[brw(import(version: Version))]
 #[bw(assert(version >= Version::Ver86 || train_locations.len() == 1, "version {} stores exactly one train location per unit, got {}", version, train_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Creatable {
     pub resource_costs: (ResourceCost, ResourceCost, ResourceCost),
 
@@ -349,7 +336,6 @@ pub struct Creatable {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct BuildingAnnex {
     pub unit_id: i16,
     pub misplacement_x: f32,
@@ -359,7 +345,6 @@ pub struct BuildingAnnex {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Building {
     pub construction_graphic_id: i16,
     pub snow_graphic_id: i16,
@@ -416,7 +401,6 @@ fn has_section(unit_type: u8, first_type: UnitType) -> bool {
 #[bw(import(version: Version))]
 #[bw(assert(hot_key.is_some() == (version < Version::Ver87), "unit {}: hot_key must be set before version 8.7, and in the train locations instead since then, but the version is {}", id, version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Unit {
     pub unit_type: u8,
     pub id: i16,
@@ -564,7 +548,7 @@ mod python {
     use super::TrainLocation;
     use super::Type50;
     use super::Unit;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyAny;
     use pyo3::types::PyList;
@@ -578,6 +562,15 @@ mod python {
         amount: f32,
         flag: u8,
     }
+
+    impl_from_python!(
+        ResourceStorage,
+        PyResourceStorage {
+            storage_type,
+            amount,
+            flag
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for ResourceStorage {
         type Target = PyResourceStorage;
@@ -603,6 +596,15 @@ mod python {
         damage_percent: i16,
         apply_mode: u8,
     }
+
+    impl_from_python!(
+        DamageGraphic,
+        PyDamageGraphic {
+            graphic_id,
+            damage_percent,
+            apply_mode
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for DamageGraphic {
         type Target = PyDamageGraphic;
@@ -639,6 +641,26 @@ mod python {
         max_yaw_per_second_stationary: f32,
         min_collision_size_multiplier: f32,
     }
+
+    impl_from_python!(
+        DeadFish,
+        PyDeadFish {
+            walking_graphic,
+            running_graphic,
+            rotation_speed,
+            old_size_class,
+            tracking_unit,
+            tracking_unit_mode,
+            tracking_unit_density,
+            old_move_algorithm,
+            turn_radius,
+            turn_radius_speed,
+            max_yaw_per_second_moving,
+            stationary_yaw_revolution_time,
+            max_yaw_per_second_stationary,
+            min_collision_size_multiplier
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for DeadFish {
         type Target = PyDeadFish;
@@ -684,6 +706,23 @@ mod python {
         tasks: Py<PyList>,
     }
 
+    impl_from_python!(
+        Bird,
+        PyBird {
+            default_task_id,
+            search_radius,
+            work_rate,
+            drop_sites,
+            task_swap_group,
+            attack_sound,
+            move_sound,
+            wwise_attack_sound_id,
+            wwise_move_sound_id,
+            run_pattern,
+            tasks
+        }
+    );
+
     impl<'py> IntoPyObject<'py> for Bird {
         type Target = PyBird;
         type Output = Bound<'py, Self::Target>;
@@ -715,6 +754,14 @@ mod python {
         attribute_class: i16,
         amount: i16,
     }
+
+    impl_from_python!(
+        AttackOrArmor,
+        PyAttackOrArmor {
+            attribute_class,
+            amount
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for AttackOrArmor {
         type Target = PyAttackOrArmor;
@@ -763,6 +810,39 @@ mod python {
         garrison_firepower: f32,
         attack_graphic_2: i16,
     }
+
+    impl_from_python!(
+        Type50,
+        PyType50 {
+            base_armor,
+            attacks,
+            armours,
+            defense_terrain_bonus,
+            bonus_damage_resistance,
+            max_range,
+            blast_width,
+            reload_time,
+            projectile_unit_id,
+            accuracy_percent,
+            break_off_combat,
+            frame_delay,
+            graphic_displacement,
+            blast_attack_level,
+            min_range,
+            accuracy_dispersion,
+            attack_graphic,
+            displayed_melee_armour,
+            displayed_attack,
+            displayed_range,
+            displayed_reload_time,
+            blast_damage,
+            damage_reflection,
+            friendly_fire_damage,
+            interrupt_frame,
+            garrison_firepower,
+            attack_graphic_2
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Type50 {
         type Target = PyType50;
@@ -816,6 +896,18 @@ mod python {
         projectile_arc: f32,
     }
 
+    impl_from_python!(
+        Projectile,
+        PyProjectile {
+            projectile_type,
+            smart_mode,
+            hit_mode,
+            vanish_mode,
+            area_effect_specials,
+            projectile_arc
+        }
+    );
+
     impl<'py> IntoPyObject<'py> for Projectile {
         type Target = PyProjectile;
         type Output = Bound<'py, Self::Target>;
@@ -844,6 +936,15 @@ mod python {
         flag: i16,
     }
 
+    impl_from_python!(
+        ResourceCost,
+        PyResourceCost {
+            cost_type,
+            amount,
+            flag
+        }
+    );
+
     impl<'py> IntoPyObject<'py> for ResourceCost {
         type Target = PyResourceCost;
         type Output = Bound<'py, Self::Target>;
@@ -868,6 +969,16 @@ mod python {
         button_id: u8,
         hot_key_id: i32,
     }
+
+    impl_from_python!(
+        TrainLocation,
+        PyTrainLocation {
+            train_time,
+            unit_id,
+            button_id,
+            hot_key_id
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for TrainLocation {
         type Target = PyTrainLocation;
@@ -924,6 +1035,45 @@ mod python {
         special_ability: u8,
         displayed_pierce_armor: i16,
     }
+
+    impl_from_python!(
+        Creatable,
+        PyCreatable {
+            resource_costs,
+            train_locations,
+            rear_attack_modifier,
+            flank_attack_modifier,
+            creatable_type,
+            hero_mode,
+            garrison_graphic,
+            spawning_graphic,
+            upgrade_graphic,
+            hero_glow_graphic,
+            idle_attack_graphic,
+            max_charge,
+            recharge_rate,
+            charge_event,
+            charge_type,
+            charge_target,
+            charge_projectile_unit,
+            attack_priority,
+            invulnerability_level,
+            button_icon_id,
+            button_short_tooltip_id,
+            button_extended_tooltip_id,
+            button_hotkey_action,
+            min_conversion_time_mod,
+            max_conversion_time_mod,
+            conversion_chance_mod,
+            total_projectiles,
+            max_total_projectiles,
+            projectile_spawning_area,
+            secondary_projectile_unit,
+            special_graphic,
+            special_ability,
+            displayed_pierce_armor
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Creatable {
         type Target = PyCreatable;
@@ -984,6 +1134,15 @@ mod python {
         misplacement_y: f32,
     }
 
+    impl_from_python!(
+        BuildingAnnex,
+        PyBuildingAnnex {
+            unit_id,
+            misplacement_x,
+            misplacement_y
+        }
+    );
+
     impl<'py> IntoPyObject<'py> for BuildingAnnex {
         type Target = PyBuildingAnnex;
         type Output = Bound<'py, Self::Target>;
@@ -1031,6 +1190,38 @@ mod python {
         pile_unit: i16,
         looting_table: Py<PyTuple>,
     }
+
+    impl_from_python!(
+        Building,
+        PyBuilding {
+            construction_graphic_id,
+            snow_graphic_id,
+            destruction_graphic_id,
+            destruction_rubble_graphic_id,
+            researching_graphic,
+            research_completed_graphic,
+            adjacent_mode,
+            graphics_angle,
+            disappears_when_built,
+            stack_unit_id,
+            foundation_terrain_id,
+            old_overlap_id,
+            tech_id,
+            can_burn,
+            annexes,
+            head_unit,
+            transform_unit,
+            transform_sound,
+            construction_sound,
+            wwise_transform_sound_id,
+            wwise_construction_sound_id,
+            garrison_type,
+            garrison_heal_rate,
+            garrison_repair_rate,
+            pile_unit,
+            looting_table
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Building {
         type Target = PyBuilding;
@@ -1158,6 +1349,94 @@ mod python {
         creatable: Py<PyAny>,
         building: Py<PyAny>,
     }
+
+    impl_from_python!(
+        Unit,
+        PyUnit {
+            unit_type,
+            id,
+            language_dll_name,
+            language_dll_creation,
+            unit_class,
+            standing_graphic,
+            dying_graphic,
+            undead_graphic,
+            undead_mode,
+            hit_points,
+            line_of_sight,
+            garrison_capacity,
+            collision_size_x,
+            collision_size_y,
+            collision_size_z,
+            train_sound,
+            damage_sound,
+            dead_unit_id,
+            blood_unit_id,
+            sort_number,
+            can_be_built_on,
+            icon_id,
+            hide_in_editor,
+            old_portrait_pict,
+            enabled,
+            disabled,
+            placement_side_terrain,
+            placement_terrain,
+            clearance_size,
+            hill_mode,
+            fog_visibility,
+            terrain_restriction,
+            fly_mode,
+            resource_capacity,
+            resource_decay,
+            blast_defense_level,
+            combat_level,
+            interation_mode,
+            minimap_mode,
+            interface_kind,
+            multiple_attribute_mode,
+            minimap_color,
+            language_dll_help,
+            language_dll_hotkey_text,
+            hot_key,
+            recyclable,
+            enable_auto_gather,
+            create_doppelganger_on_death,
+            resource_gather_group,
+            occlusion_mode,
+            obstruction_type,
+            obstruction_class,
+            unit_trait,
+            civilization,
+            nothing,
+            selection_effect,
+            editor_selection_colour,
+            outline_size_x,
+            outline_size_y,
+            outline_size_z,
+            scenario_triggers_1,
+            scenario_triggers_2,
+            resource_storages,
+            damage_graphics,
+            selection_sound,
+            dying_sound,
+            wwise_train_sound_id,
+            wwise_damage_sound_id,
+            wwise_selection_sound_id,
+            wwise_dying_sound_id,
+            old_attack_reaction,
+            convert_terrain,
+            name,
+            copy_id,
+            base_id,
+            speed,
+            dead_fish,
+            bird,
+            type_50,
+            projectile,
+            creatable,
+            building
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Unit {
         type Target = PyUnit;

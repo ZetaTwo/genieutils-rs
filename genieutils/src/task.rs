@@ -3,16 +3,12 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::common::write_since;
 use crate::versions::Version;
 
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Task {
     pub task_type: i16,
     pub id: i16,
@@ -55,6 +51,7 @@ pub struct Task {
 #[cfg(feature = "pyo3")]
 mod python {
     use super::Task;
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
 
     #[pyclass(name = "Task", module = "genieutils_rspy")]
@@ -93,6 +90,44 @@ mod python {
         wwise_resource_deposit_sound_id: i32,
         enabled: i16,
     }
+
+    impl_from_python!(
+        Task,
+        PyTask {
+            task_type,
+            id,
+            is_default,
+            action_type,
+            class_id,
+            unit_id,
+            terrain_id,
+            resource_in,
+            resource_multiplier,
+            resource_out,
+            unused_resource,
+            work_value_1,
+            work_value_2,
+            work_range,
+            auto_search_targets,
+            search_wait_time,
+            enable_targeting,
+            combat_level_flag,
+            gather_type,
+            work_flag_2,
+            target_diplomacy,
+            carry_check,
+            pick_for_construction,
+            moving_graphic_id,
+            proceeding_graphic_id,
+            working_graphic_id,
+            carrying_graphic_id,
+            resource_gathering_sound_id,
+            resource_deposit_sound_id,
+            wwise_resource_gathering_sound_id,
+            wwise_resource_deposit_sound_id,
+            enabled
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Task {
         type Target = PyTask;

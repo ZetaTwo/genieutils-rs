@@ -5,12 +5,8 @@ use crate::common::DebugString;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct GraphicDelta {
     pub graphic_id: i16,
     pub padding_1: i16,
@@ -23,7 +19,6 @@ pub struct GraphicDelta {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct GraphicAngleSound {
     pub frame_num: i16,
     pub sound_id: i16,
@@ -39,7 +34,6 @@ pub struct GraphicAngleSound {
 #[binrw]
 #[brw(little)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Graphic {
     pub name: DebugString,
     pub file_name: DebugString,
@@ -83,6 +77,7 @@ pub struct Graphic {
 
 #[cfg(feature = "pyo3")]
 mod python {
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::{PyList, PyString};
 
@@ -99,6 +94,19 @@ mod python {
         display_angle: i16,
         padding_2: i16,
     }
+
+    impl_from_python!(
+        GraphicDelta,
+        PyGraphicDelta {
+            graphic_id,
+            padding_1,
+            sprite_ptr,
+            offset_x,
+            offset_y,
+            display_angle,
+            padding_2
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for GraphicDelta {
         type Target = PyGraphicDelta;
@@ -133,6 +141,21 @@ mod python {
         sound_id_3: i16,
         wwise_sound_id_3: i32,
     }
+
+    impl_from_python!(
+        GraphicAngleSound,
+        PyGraphicAngleSound {
+            frame_num,
+            sound_id,
+            wwise_sound_id,
+            frame_num_2,
+            sound_id_2,
+            wwise_sound_id_2,
+            frame_num_3,
+            sound_id_3,
+            wwise_sound_id_3
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for GraphicAngleSound {
         type Target = PyGraphicAngleSound;
@@ -184,6 +207,36 @@ mod python {
         deltas: Py<PyList>,
         angle_sounds: Py<PyList>,
     }
+
+    impl_from_python!(
+        Graphic,
+        PyGraphic {
+            name,
+            file_name,
+            particle_effect_name,
+            slp,
+            is_loaded,
+            old_color_flag,
+            layer,
+            player_color,
+            transparent_selection,
+            coordinates,
+            sound_id,
+            wwise_sound_id,
+            angle_sounds_used,
+            frame_count,
+            angle_count,
+            speed_multiplier,
+            frame_duration,
+            replay_delay,
+            sequence_type,
+            id,
+            mirroring_mode,
+            editor_flag,
+            deltas,
+            angle_sounds
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Graphic {
         type Target = PyGraphic;

@@ -6,12 +6,8 @@ use crate::versions::Version;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct ResearchResourceCost {
     pub cost_type: i16,
     pub amount: i16,
@@ -20,7 +16,6 @@ pub struct ResearchResourceCost {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct ResearchLocation {
     pub location_id: i16,
     pub research_time: i16,
@@ -32,7 +27,6 @@ pub struct ResearchLocation {
 #[brw(import(version: Version))]
 #[bw(assert(version >= Version::Ver88 || research_locations.len() == 1, "version {} stores exactly one research location per tech, got {}", version, research_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Tech {
     pub required_techs: (i16, i16, i16, i16, i16, i16),
     pub resource_costs: (
@@ -105,7 +99,7 @@ mod python {
     use super::ResearchLocation;
     use super::ResearchResourceCost;
     use super::Tech;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
@@ -118,6 +112,15 @@ mod python {
         amount: i16,
         flag: u8,
     }
+
+    impl_from_python!(
+        ResearchResourceCost,
+        PyResearchResourceCost {
+            cost_type,
+            amount,
+            flag
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for ResearchResourceCost {
         type Target = PyResearchResourceCost;
@@ -143,6 +146,16 @@ mod python {
         button_id: u8,
         hot_key_id: i32,
     }
+
+    impl_from_python!(
+        ResearchLocation,
+        PyResearchLocation {
+            location_id,
+            research_time,
+            button_id,
+            hot_key_id
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for ResearchLocation {
         type Target = PyResearchLocation;
@@ -180,6 +193,27 @@ mod python {
         repeatable: u8,
         research_locations: Py<PyList>,
     }
+
+    impl_from_python!(
+        Tech,
+        PyTech {
+            required_techs,
+            resource_costs,
+            required_tech_count,
+            civ,
+            full_tech_mode,
+            language_dll_name,
+            language_dll_description,
+            effect_id,
+            tech_type,
+            icon_id,
+            language_dll_help,
+            language_dll_tech_tree,
+            name,
+            repeatable,
+            research_locations
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Tech {
         type Target = PyTech;

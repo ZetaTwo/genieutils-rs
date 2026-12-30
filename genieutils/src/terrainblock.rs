@@ -3,9 +3,6 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::common::TERRAIN_COUNT;
 use crate::common::TERRAIN_UNITS_SIZE;
 use crate::common::TILE_TYPE_COUNT;
@@ -14,7 +11,6 @@ use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct FrameData {
     pub frame_count: i16,
     pub angle_count: i16,
@@ -24,7 +20,6 @@ pub struct FrameData {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Terrain {
     pub enabled: u8,
     pub random: u8,
@@ -81,7 +76,6 @@ pub struct Terrain {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TileSize {
     pub width: i16,
     pub height: i16,
@@ -91,7 +85,6 @@ pub struct TileSize {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct TerrainBlock {
     pub virtual_function_ptr: u32,
     pub map_pointer: u32,
@@ -140,7 +133,7 @@ pub mod python {
     use super::Terrain;
     use super::TerrainBlock;
     use super::TileSize;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
@@ -153,6 +146,15 @@ pub mod python {
         angle_count: i16,
         shape_id: i16,
     }
+
+    impl_from_python!(
+        FrameData,
+        PyFrameData {
+            frame_count,
+            angle_count,
+            shape_id
+        }
+    );
     impl<'py> IntoPyObject<'py> for FrameData {
         type Target = PyFrameData;
         type Output = Bound<'py, Self::Target>;
@@ -211,6 +213,50 @@ pub mod python {
         number_of_terrain_units_used: i16,
         phantom: i16,
     }
+
+    impl_from_python!(
+        Terrain,
+        PyTerrain {
+            enabled,
+            random,
+            is_water,
+            hide_in_editor,
+            string_id,
+            name,
+            name_2,
+            slp,
+            shape_ptr,
+            sound_id,
+            wwise_sound_id,
+            wwise_sound_stop_id,
+            blend_priority,
+            blend_type,
+            overlay_mask_name,
+            colors,
+            cliff_colors,
+            passable_terrain,
+            impassable_terrain,
+            is_animated,
+            animation_frames,
+            pause_frames,
+            interval,
+            pause_between_loops,
+            frame,
+            draw_frame,
+            animate_last,
+            frame_changed,
+            drawn,
+            frame_data,
+            terrain_to_draw,
+            terrain_dimensions,
+            terrain_unit_masked_density,
+            terrain_unit_id,
+            terrain_unit_density,
+            terrain_unit_centering,
+            number_of_terrain_units_used,
+            phantom
+        }
+    );
     impl<'py> IntoPyObject<'py> for Terrain {
         type Target = PyTerrain;
         type Output = Bound<'py, Self::Target>;
@@ -288,6 +334,15 @@ pub mod python {
         height: i16,
         delta_y: i16,
     }
+
+    impl_from_python!(
+        TileSize,
+        PyTileSize {
+            width,
+            height,
+            delta_y
+        }
+    );
     impl<'py> IntoPyObject<'py> for TileSize {
         type Target = PyTileSize;
         type Output = Bound<'py, Self::Target>;
@@ -342,6 +397,46 @@ pub mod python {
         map_visible_flag: u8,
         fog_flag: u8,
     }
+
+    impl_from_python!(
+        TerrainBlock,
+        PyTerrainBlock {
+            virtual_function_ptr,
+            map_pointer,
+            map_width,
+            map_height,
+            world_width,
+            world_height,
+            tile_sizes,
+            padding_ts,
+            terrains,
+            map_min_x,
+            map_min_y,
+            map_max_x,
+            map_max_y,
+            map_max_x_plus_1,
+            map_max_y_plus_1,
+            terrains_used_2,
+            borders_used,
+            max_terrain,
+            tile_width,
+            tile_height,
+            tile_half_height,
+            tile_half_width,
+            elev_height,
+            cur_row,
+            cur_col,
+            block_beg_row,
+            block_end_row,
+            block_beg_col,
+            block_end_col,
+            search_map_ptr,
+            search_map_rows_ptr,
+            any_frame_change,
+            map_visible_flag,
+            fog_flag
+        }
+    );
     impl<'py> IntoPyObject<'py> for TerrainBlock {
         type Target = PyTerrainBlock;
         type Output = Bound<'py, Self::Target>;

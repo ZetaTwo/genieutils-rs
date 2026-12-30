@@ -5,12 +5,8 @@ use crate::common::DebugString;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct EffectCommand {
     pub effect_type: u8,
     pub a: i16,
@@ -21,7 +17,6 @@ pub struct EffectCommand {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct Effect {
     pub name: DebugString,
 
@@ -37,6 +32,7 @@ pub struct Effect {
 mod python {
     use super::Effect;
     use super::EffectCommand;
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
@@ -49,6 +45,17 @@ mod python {
         pub c: i16,
         pub d: f32,
     }
+
+    impl_from_python!(
+        EffectCommand,
+        PyEffectCommand {
+            effect_type,
+            a,
+            b,
+            c,
+            d
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for EffectCommand {
         type Target = PyEffectCommand;
@@ -73,6 +80,14 @@ mod python {
         name: Py<PyString>,
         effect_commands: Py<PyList>,
     }
+
+    impl_from_python!(
+        Effect,
+        PyEffect {
+            name,
+            effect_commands
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Effect {
         type Target = PyEffect;

@@ -129,8 +129,10 @@ pub struct DebugString {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub(crate) mod python {
     use super::DebugString;
+    use pyo3::conversion::FromPyObjectOwned;
+    use pyo3::exceptions::PyTypeError;
     use pyo3::prelude::*;
     use pyo3::types::PyString;
 
@@ -154,4 +156,122 @@ mod python {
             Ok(PyString::intern(py, &self.int_str))
         }
     }
+
+    /// Converts a field of a Python class to its type in the Rust struct
+    pub(crate) trait PythonField<T> {
+        fn to_rust(&self, py: Python<'_>) -> PyResult<T>;
+    }
+
+    macro_rules! impl_plain_field {
+        ($($ty:ty),+) => {
+            $(impl PythonField<$ty> for $ty {
+                fn to_rust(&self, _py: Python<'_>) -> PyResult<$ty> {
+                    Ok(self.clone())
+                }
+            })+
+        };
+    }
+
+    impl_plain_field!(
+        u8,
+        i8,
+        u16,
+        i16,
+        u32,
+        i32,
+        f32,
+        Option<i32>,
+        Option<f32>,
+        Vec<i32>,
+        (u8, u8),
+        (u8, u8, u8),
+        (u8, u8, u8, u8, u8),
+        (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
+        (i16, i16, i16, i16),
+        (i16, i16, i16, i16, i16, i16),
+        (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32)
+    );
+
+    impl PythonField<DebugString> for String {
+        fn to_rust(&self, _py: Python<'_>) -> PyResult<DebugString> {
+            Ok(DebugString {
+                int_str: self.clone(),
+            })
+        }
+    }
+
+    impl<T, P> PythonField<T> for Py<P>
+    where
+        T: for<'py> FromPyObjectOwned<'py>,
+    {
+        fn to_rust(&self, py: Python<'_>) -> PyResult<T> {
+            self.as_any()
+                .bind_borrowed(py)
+                .extract()
+                .map_err(Into::into)
+        }
+    }
+
+    fn field_error(py: Python<'_>, field: &str, cause: PyErr) -> PyErr {
+        let err = PyTypeError::new_err(format!("failed to extract field {field}"));
+        err.set_cause(py, Some(cause));
+        err
+    }
+
+    pub(crate) fn copy_field<T>(
+        py: Python<'_>,
+        value: &impl PythonField<T>,
+        field: &str,
+    ) -> PyResult<T> {
+        value.to_rust(py).map_err(|err| field_error(py, field, err))
+    }
+
+    pub(crate) fn extract_attribute<'py, T>(
+        object: Borrowed<'_, 'py, PyAny>,
+        name: &Bound<'py, PyString>,
+        field: &str,
+    ) -> PyResult<T>
+    where
+        T: FromPyObjectOwned<'py>,
+    {
+        object
+            .getattr(name)?
+            .extract()
+            .map_err(Into::into)
+            .map_err(|err| field_error(object.py(), field, err))
+    }
+
+    /// Implements `FromPyObject` for a struct by copying the fields of its Python class.
+    /// Other objects are accepted if they have the same attributes, which is much slower.
+    macro_rules! impl_from_python {
+        ($rust:ident, $python:ident { $($field:ident),+ $(,)? }) => {
+            impl<'py> pyo3::FromPyObject<'_, 'py> for $rust {
+                type Error = pyo3::PyErr;
+
+                fn extract(object: pyo3::Borrowed<'_, 'py, pyo3::PyAny>) -> pyo3::PyResult<Self> {
+                    use $crate::common::python::{copy_field, extract_attribute};
+
+                    let py = object.py();
+                    if let Ok(object) = object.cast::<$python>() {
+                        let object = object.try_borrow()?;
+                        return Ok(Self {
+                            $($field: copy_field(
+                                py,
+                                &object.$field,
+                                concat!(stringify!($rust), ".", stringify!($field)),
+                            )?,)+
+                        });
+                    }
+                    Ok(Self {
+                        $($field: extract_attribute(
+                            object,
+                            pyo3::intern!(py, stringify!($field)),
+                            concat!(stringify!($rust), ".", stringify!($field)),
+                        )?,)+
+                    })
+                }
+            }
+        };
+    }
+    pub(crate) use impl_from_python;
 }

@@ -12,9 +12,6 @@ use std::io::Cursor;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::civ::Civ;
 use crate::effect::Effect;
 use crate::graphic::Graphic;
@@ -31,7 +28,6 @@ use crate::versions::Version;
 #[binrw]
 #[brw(little)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 #[bw(assert(float_ptr_terrain_tables.len() == terrain_pass_graphic_pointers.len() && terrain_pass_graphic_pointers.len() == terrain_restrictions.len(), "terrain_tables lists lengths unmatched: {} != {} != {}", float_ptr_terrain_tables.len(), terrain_pass_graphic_pointers.len(), terrain_restrictions.len()))]
 /// A dat file containing various data objects for the Genie engine
 pub struct DatFile {
@@ -184,6 +180,7 @@ impl DatFile {
 pub mod python {
     use super::DatFile;
     use super::Version;
+    use crate::common::python::impl_from_python;
     use crate::randommaps::python::PyRandomMaps;
     use crate::techtree::python::PyTechTree;
     use crate::terrainblock::python::PyTerrainBlock;
@@ -218,6 +215,34 @@ pub mod python {
         pub razing_kill_total: u32,
         pub tech_tree: Py<PyTechTree>,
     }
+
+    impl_from_python!(
+        DatFile,
+        PyDatFile {
+            version,
+            float_ptr_terrain_tables,
+            terrain_pass_graphic_pointers,
+            terrain_restrictions,
+            player_colours,
+            sounds,
+            graphic_pointers,
+            graphics,
+            terrain_block,
+            random_maps,
+            effects,
+            unit_headers,
+            civs,
+            techs,
+            time_slice,
+            unit_kill_rate,
+            unit_kill_total,
+            unit_hit_point_rate,
+            unit_hit_point_total,
+            razing_kill_rate,
+            razing_kill_total,
+            tech_tree
+        }
+    );
 
     #[pyclass(name = "PyDatFileWrapper", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]

@@ -5,9 +5,6 @@ use binrw::BinRead;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 use crate::common::DebugString;
 use crate::unit::Unit;
 use crate::versions::Version;
@@ -15,7 +12,6 @@ use crate::versions::Version;
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 /// A structure representing a Genie engine civilization
 pub struct Civ {
     pub player_type: u8,
@@ -54,7 +50,7 @@ pub struct Civ {
 #[cfg(feature = "pyo3")]
 mod python {
     use super::Civ;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
@@ -71,6 +67,20 @@ mod python {
         unit_pointers: Py<PyList>,
         units: Py<PyList>,
     }
+
+    impl_from_python!(
+        Civ,
+        PyCiv {
+            player_type,
+            name,
+            tech_tree_id,
+            team_bonus_id,
+            resources,
+            icon_set,
+            unit_pointers,
+            units
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for Civ {
         type Target = PyCiv;

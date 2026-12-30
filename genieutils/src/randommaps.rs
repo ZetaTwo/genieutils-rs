@@ -3,12 +3,8 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "pyo3")]
-use pyo3::prelude::*;
-
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct MapUnit {
     pub unit: i32,
     pub host_terrain: i32,
@@ -27,7 +23,6 @@ pub struct MapUnit {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct MapTerrain {
     pub proportion: i32,
     pub terrain: i32,
@@ -39,7 +34,6 @@ pub struct MapTerrain {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct MapLand {
     pub land_id: i32,
     pub terrain: u32,
@@ -68,7 +62,6 @@ pub struct MapLand {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct MapElevation {
     pub proportion: i32,
     pub terrain: i32,
@@ -80,7 +73,6 @@ pub struct MapElevation {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 pub struct MapInfo {
     pub map_id: i32,
     pub border_south_west: i32,
@@ -124,7 +116,6 @@ pub struct MapInfo {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[cfg_attr(feature = "pyo3", derive(FromPyObject))]
 #[bw(assert(map_info_1.len() == map_info_2.len(), "map_info lists lengths unmatched: {} != {}", map_info_1.len(), map_info_2.len()))]
 pub struct RandomMaps {
     #[br(temp)]
@@ -145,7 +136,7 @@ pub mod python {
     use super::MapTerrain;
     use super::MapUnit;
     use super::RandomMaps;
-
+    use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
 
@@ -166,6 +157,25 @@ pub mod python {
         min_distance_to_players: i32,
         max_distance_to_players: i32,
     }
+
+    impl_from_python!(
+        MapUnit,
+        PyMapUnit {
+            unit,
+            host_terrain,
+            group_placing,
+            scale_flag,
+            padding_1,
+            objects_per_group,
+            fluctuation,
+            groups_per_player,
+            group_arena,
+            player_id,
+            set_place_for_all_players,
+            min_distance_to_players,
+            max_distance_to_players
+        }
+    );
     impl<'py> IntoPyObject<'py> for MapUnit {
         type Target = PyMapUnit;
         type Output = Bound<'py, Self::Target>;
@@ -202,6 +212,18 @@ pub mod python {
         placement_terrain: i32,
         clumpiness: i32,
     }
+
+    impl_from_python!(
+        MapTerrain,
+        PyMapTerrain {
+            proportion,
+            terrain,
+            clump_count,
+            edge_spacing,
+            placement_terrain,
+            clumpiness
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for MapTerrain {
         type Target = PyMapTerrain;
@@ -240,6 +262,25 @@ pub mod python {
         clumpiness: i32,
     }
 
+    impl_from_python!(
+        MapLand,
+        PyMapLand {
+            land_id,
+            terrain,
+            land_spacing,
+            base_size,
+            zone,
+            placement_type,
+            base_x,
+            base_y,
+            land_proportion,
+            by_player_flag,
+            start_area_radius,
+            terrain_edge_fade,
+            clumpiness
+        }
+    );
+
     impl<'py> IntoPyObject<'py> for MapLand {
         type Target = PyMapLand;
         type Output = Bound<'py, Self::Target>;
@@ -276,6 +317,18 @@ pub mod python {
         base_elevation: i32,
         tile_spacing: i32,
     }
+
+    impl_from_python!(
+        MapElevation,
+        PyMapElevation {
+            proportion,
+            terrain,
+            clump_count,
+            base_terrain,
+            base_elevation,
+            tile_spacing
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for MapElevation {
         type Target = PyMapElevation;
@@ -323,6 +376,30 @@ pub mod python {
         map_elevations: Py<PyList>,
     }
 
+    impl_from_python!(
+        MapInfo,
+        PyMapInfo {
+            map_id,
+            border_south_west,
+            border_north_west,
+            border_north_east,
+            border_south_east,
+            border_usage,
+            water_shape,
+            base_terrain,
+            land_coverage,
+            unused_id,
+            map_lands_ptr,
+            map_lands,
+            map_terrains_ptr,
+            map_terrains,
+            map_units_ptr,
+            map_units,
+            map_elevations_ptr,
+            map_elevations
+        }
+    );
+
     impl<'py> IntoPyObject<'py> for MapInfo {
         type Target = PyMapInfo;
         type Output = Bound<'py, Self::Target>;
@@ -361,6 +438,15 @@ pub mod python {
         map_info_1: Py<PyList>,
         map_info_2: Py<PyList>,
     }
+
+    impl_from_python!(
+        RandomMaps,
+        PyRandomMaps {
+            random_maps_ptr,
+            map_info_1,
+            map_info_2
+        }
+    );
 
     impl<'py> IntoPyObject<'py> for RandomMaps {
         type Target = PyRandomMaps;
