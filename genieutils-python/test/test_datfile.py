@@ -46,6 +46,13 @@ def test_tech_tree_lists_can_be_edited_in_place(decompressed):
     assert tree.unit_connections[0].units[-1] == 5
 
 
+def test_damage_percent_is_a_percentage(decompressed):
+    datfile = DatFile.parse(decompressed)
+    units = [unit for civ in datfile.civs for unit in civ.units if unit]
+
+    assert {graphic.damage_percent for unit in units for graphic in unit.damage_graphics} == {25, 33, 50, 66, 75}
+
+
 def test_other_objects_with_the_same_attributes_can_be_saved(decompressed):
     datfile = DatFile.parse(decompressed)
     colours = datfile.player_colours

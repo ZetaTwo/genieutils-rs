@@ -19,7 +19,10 @@ pub struct ResourceStorage {
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct DamageGraphic {
     pub graphic_id: i16,
-    pub damage_percent: i16,
+    pub damage_percent: u8,
+    /// The game writes `damage_percent` as 16 bits, so this holds a stray copy of `apply_mode`
+    /// or 0. Unused, and only kept to save files unchanged.
+    pub padding: u8,
     pub apply_mode: u8,
 }
 
@@ -593,7 +596,8 @@ mod python {
 
     pub struct PyDamageGraphic {
         graphic_id: i16,
-        damage_percent: i16,
+        damage_percent: u8,
+        padding: u8,
         apply_mode: u8,
     }
 
@@ -602,6 +606,7 @@ mod python {
         PyDamageGraphic {
             graphic_id,
             damage_percent,
+            padding,
             apply_mode
         }
     );
@@ -615,6 +620,7 @@ mod python {
             let res = PyDamageGraphic {
                 graphic_id: self.graphic_id,
                 damage_percent: self.damage_percent,
+                padding: self.padding,
                 apply_mode: self.apply_mode,
             };
 

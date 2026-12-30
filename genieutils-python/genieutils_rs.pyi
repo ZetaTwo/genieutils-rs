@@ -42,6 +42,7 @@ class ResourceStorage:
 class DamageGraphic:
     graphic_id: int
     damage_percent: int
+    padding: int
     apply_mode: int
 
 class DeadFish:
