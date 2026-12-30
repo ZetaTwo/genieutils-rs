@@ -37,14 +37,20 @@ pub struct RgeSound {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub mod python {
     use super::RgeSound;
     use super::RgeSoundInfo;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
-    #[pyclass(name = "RgeSoundInfo", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+
+    #[pyclass(
+        name = "RgeSoundInfo",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeSoundInfo {
         pub name: String,
         pub resource_id: i32,
@@ -53,7 +59,7 @@ mod python {
         pub culture: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeSoundInfo,
         PyRgeSoundInfo {
             name,
@@ -64,26 +70,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeSoundInfo {
-        type Target = PyRgeSoundInfo;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeSoundInfo {
-                name: self.name.int_str,
-                resource_id: self.resource_id,
-                percent: self.percent,
-                player_id: self.player_id,
-                culture: self.culture,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeSound", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeSound",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeSound {
         pub id: i16,
         pub play_at_update_count: i16,
@@ -92,7 +85,7 @@ mod python {
         pub sounds: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeSound,
         PyRgeSound {
             id,
@@ -102,21 +95,4 @@ mod python {
             sounds
         }
     );
-
-    impl<'py> IntoPyObject<'py> for RgeSound {
-        type Target = PyRgeSound;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeSound {
-                id: self.id,
-                play_at_update_count: self.play_at_update_count,
-                cache_time: self.cache_time,
-                total_probability: self.total_probability,
-                sounds: self.sounds.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

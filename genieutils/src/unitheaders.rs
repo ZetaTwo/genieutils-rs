@@ -36,53 +36,35 @@ pub mod python {
     use super::RgeTaskList;
 
     use super::UnitHeaders;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyAny;
     use pyo3::types::PyList;
 
-    #[pyclass(name = "RgeTaskList", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeTaskList",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeTaskList {
         list: Py<PyList>,
     }
 
-    impl_from_python!(RgeTaskList, PyRgeTaskList { list });
+    impl_python_conversions!(RgeTaskList, PyRgeTaskList { list });
 
-    impl<'py> IntoPyObject<'py> for RgeTaskList {
-        type Target = PyRgeTaskList;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeTaskList {
-                list: self.list.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "UnitHeaders", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "UnitHeaders",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyUnitHeaders {
         exists: u8,
         task_list: Py<PyAny>,
     }
 
-    impl_from_python!(UnitHeaders, PyUnitHeaders { exists, task_list });
-    impl<'py> IntoPyObject<'py> for UnitHeaders {
-        type Target = PyUnitHeaders;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyUnitHeaders {
-                exists: self.exists,
-                task_list: self.task_list.into_pyobject(py)?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
+    impl_python_conversions!(UnitHeaders, PyUnitHeaders { exists, task_list });
 }

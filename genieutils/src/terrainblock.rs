@@ -136,21 +136,26 @@ pub mod python {
     use super::RgeTileSet;
     use super::RgeTileSize;
     use super::RgeTobPicts;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::{impl_python_conversions, ByteList};
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
     use pyo3::types::PyTuple;
 
-    #[pyclass(name = "RgeTobPicts", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeTobPicts",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeTobPicts {
         count: i16,
         animations: i16,
         shape_index: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeTobPicts,
         PyRgeTobPicts {
             count,
@@ -158,24 +163,14 @@ pub mod python {
             shape_index
         }
     );
-    impl<'py> IntoPyObject<'py> for RgeTobPicts {
-        type Target = PyRgeTobPicts;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
 
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeTobPicts {
-                count: self.count,
-                animations: self.animations,
-                shape_index: self.shape_index,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeTileSet", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeTileSet",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeTileSet {
         loaded: u8,
         random: u8,
@@ -212,12 +207,12 @@ pub mod python {
         terrain_unit_masked_density: Py<PyList>,
         obj_types: Py<PyList>,
         obj_density: Py<PyList>,
-        obj_placement_flag: Py<PyList>,
+        obj_placement_flag: ByteList,
         num_obj_type: i16,
         phantom: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeTileSet,
         PyRgeTileSet {
             loaded,
@@ -260,77 +255,21 @@ pub mod python {
             phantom
         }
     );
-    impl<'py> IntoPyObject<'py> for RgeTileSet {
-        type Target = PyRgeTileSet;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
 
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeTileSet {
-                loaded: self.loaded,
-                random: self.random,
-                is_water: self.is_water,
-                hide_in_editor: self.hide_in_editor,
-                string_id: self.string_id,
-                name: self.name.into_pyobject(py)?.unbind(),
-                pict_name: self.pict_name.into_pyobject(py)?.unbind(),
-                resource_id: self.resource_id,
-                shape: self.shape,
-                sound: self.sound,
-                wwise_sound_id: self.wwise_sound_id,
-                wwise_sound_stop_id: self.wwise_sound_stop_id,
-                draw_level: self.draw_level,
-                draw_class: self.draw_class,
-                overlay_mask_name: self.overlay_mask_name.into_pyobject(py)?.unbind(),
-                map_color: self.map_color,
-                map_cliff_color: self.map_cliff_color,
-                passable_terrain: self.passable_terrain,
-                impassable_terrain: self.impassable_terrain,
-                is_animated: self.is_animated,
-                animation_frames: self.animation_frames,
-                pause_frames: self.pause_frames,
-                interval: self.interval,
-                pause_between_loops: self.pause_between_loops,
-                frame: self.frame,
-                draw_frame: self.draw_frame,
-                animate_last: self.animate_last,
-                frame_changed: self.frame_changed,
-                drawn: self.drawn,
-                frame_data: self.frame_data.into_pyobject(py)?.cast_into()?.unbind(),
-                terrain_to_draw: self.terrain_to_draw,
-                rows_cols: self.rows_cols.into_pyobject(py)?.unbind(),
-                terrain_unit_masked_density: self
-                    .terrain_unit_masked_density
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                obj_types: self.obj_types.into_pyobject(py)?.cast_into()?.unbind(),
-                obj_density: self.obj_density.into_pyobject(py)?.cast_into()?.unbind(),
-                obj_placement_flag: self
-                    .obj_placement_flag
-                    .into_iter()
-                    .map(|x| x as u16)
-                    .collect::<Vec<u16>>() // Needed to avoid Vec<u8> -> bytes conversion
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                num_obj_type: self.num_obj_type,
-                phantom: self.phantom,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeTileSize", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeTileSize",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeTileSize {
         width: i16,
         height: i16,
         y_delta: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeTileSize,
         PyRgeTileSize {
             width,
@@ -338,24 +277,14 @@ pub mod python {
             y_delta
         }
     );
-    impl<'py> IntoPyObject<'py> for RgeTileSize {
-        type Target = PyRgeTileSize;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
 
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeTileSize {
-                width: self.width,
-                height: self.height,
-                y_delta: self.y_delta,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMap", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeMap",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMap {
         virtual_function_ptr: u32,
         map: u32,
@@ -393,7 +322,7 @@ pub mod python {
         fog_flag: u8,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMap,
         PyRgeMap {
             virtual_function_ptr,
@@ -432,50 +361,4 @@ pub mod python {
             fog_flag
         }
     );
-    impl<'py> IntoPyObject<'py> for RgeMap {
-        type Target = PyRgeMap;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMap {
-                virtual_function_ptr: self.virtual_function_ptr,
-                map: self.map,
-                map_width: self.map_width,
-                map_height: self.map_height,
-                world_width: self.world_width,
-                world_height: self.world_height,
-                tilesizes: self.tilesizes.into_pyobject(py)?.cast_into()?.unbind(),
-                padding_ts: self.padding_ts,
-                terrain_types: self.terrain_types.into_pyobject(py)?.cast_into()?.unbind(),
-                map_min_x: self.map_min_x,
-                map_min_y: self.map_min_y,
-                map_max_x: self.map_max_x,
-                map_max_y: self.map_max_y,
-                map_max_xplus1: self.map_max_xplus1,
-                map_max_yplus1: self.map_max_yplus1,
-                num_terrain: self.num_terrain,
-                num_borders: self.num_borders,
-                max_terrain: self.max_terrain,
-                tile_width: self.tile_width,
-                tile_height: self.tile_height,
-                tile_half_height: self.tile_half_height,
-                tile_half_width: self.tile_half_width,
-                elev_height: self.elev_height,
-                cur_row: self.cur_row,
-                cur_col: self.cur_col,
-                block_beg_row: self.block_beg_row,
-                block_end_row: self.block_end_row,
-                block_beg_col: self.block_beg_col,
-                block_end_col: self.block_end_col,
-                search_map: self.search_map,
-                search_map_rows: self.search_map_rows,
-                any_frame_change: self.any_frame_change,
-                map_visible_flag: self.map_visible_flag,
-                fog_flag: self.fog_flag,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

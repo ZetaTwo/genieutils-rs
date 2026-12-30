@@ -136,12 +136,17 @@ pub mod python {
     use super::RgeMapDataEntry;
     use super::RgeObjectDataEntry;
     use super::RgeTerrainDataEntry;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
 
-    #[pyclass(name = "RgeObjectDataEntry", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeObjectDataEntry",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeObjectDataEntry {
         obj_id: i32,
         terrain: i32,
@@ -158,7 +163,7 @@ pub mod python {
         land_outer_radius: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeObjectDataEntry,
         PyRgeObjectDataEntry {
             obj_id,
@@ -176,34 +181,14 @@ pub mod python {
             land_outer_radius
         }
     );
-    impl<'py> IntoPyObject<'py> for RgeObjectDataEntry {
-        type Target = PyRgeObjectDataEntry;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
 
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeObjectDataEntry {
-                obj_id: self.obj_id,
-                terrain: self.terrain,
-                group_flag: self.group_flag,
-                scale_flag: self.scale_flag,
-                padding_1: self.padding_1,
-                object_number_per_group: self.object_number_per_group,
-                object_number_varience: self.object_number_varience,
-                number_of_groups: self.number_of_groups,
-                group_area: self.group_area,
-                player_id: self.player_id,
-                land_id: self.land_id,
-                land_inner_radius: self.land_inner_radius,
-                land_outer_radius: self.land_outer_radius,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeTerrainDataEntry", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeTerrainDataEntry",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeTerrainDataEntry {
         terrain_percent: i32,
         terrain_type: i32,
@@ -213,7 +198,7 @@ pub mod python {
         clumpiness_factor: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeTerrainDataEntry,
         PyRgeTerrainDataEntry {
             terrain_percent,
@@ -225,27 +210,13 @@ pub mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeTerrainDataEntry {
-        type Target = PyRgeTerrainDataEntry;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeTerrainDataEntry {
-                terrain_percent: self.terrain_percent,
-                terrain_type: self.terrain_type,
-                clumps: self.clumps,
-                spacing: self.spacing,
-                base_terrain_type: self.base_terrain_type,
-                clumpiness_factor: self.clumpiness_factor,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeLandDataEntry", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeLandDataEntry",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeLandDataEntry {
         land_id: i32,
         terrain_type: u32,
@@ -262,7 +233,7 @@ pub mod python {
         clumpiness_factor: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeLandDataEntry,
         PyRgeLandDataEntry {
             land_id,
@@ -281,34 +252,13 @@ pub mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeLandDataEntry {
-        type Target = PyRgeLandDataEntry;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeLandDataEntry {
-                land_id: self.land_id,
-                terrain_type: self.terrain_type,
-                land_avoidance_tiles: self.land_avoidance_tiles,
-                base_square_radius: self.base_square_radius,
-                zone: self.zone,
-                placement_type: self.placement_type,
-                x: self.x,
-                y: self.y,
-                amount_of_land_used_percent: self.amount_of_land_used_percent,
-                by_player_flag: self.by_player_flag,
-                radius: self.radius,
-                fade: self.fade,
-                clumpiness_factor: self.clumpiness_factor,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeElevationDataEntry", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeElevationDataEntry",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeElevationDataEntry {
         elevation_percent: i32,
         elevation: i32,
@@ -318,7 +268,7 @@ pub mod python {
         base_elevation_type: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeElevationDataEntry,
         PyRgeElevationDataEntry {
             elevation_percent,
@@ -330,27 +280,13 @@ pub mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeElevationDataEntry {
-        type Target = PyRgeElevationDataEntry;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeElevationDataEntry {
-                elevation_percent: self.elevation_percent,
-                elevation: self.elevation,
-                clumps: self.clumps,
-                spacing: self.spacing,
-                base_terrain_type: self.base_terrain_type,
-                base_elevation_type: self.base_elevation_type,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMapDataEntry", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeMapDataEntry",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMapDataEntry {
         map_id: i32,
         map_edge_buffer1: i32,
@@ -376,7 +312,7 @@ pub mod python {
         elevation: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMapDataEntry,
         PyRgeMapDataEntry {
             map_id,
@@ -400,46 +336,20 @@ pub mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeMapDataEntry {
-        type Target = PyRgeMapDataEntry;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMapDataEntry {
-                map_id: self.map_id,
-                map_edge_buffer2: self.map_edge_buffer2,
-                map_edge_buffer1: self.map_edge_buffer1,
-                map_edge_buffer3: self.map_edge_buffer3,
-                map_edge_buffer4: self.map_edge_buffer4,
-                map_edge_fade: self.map_edge_fade,
-                land_placement_edge: self.land_placement_edge,
-                base_terrain: self.base_terrain,
-                grown_land_percent: self.grown_land_percent,
-                id: self.id,
-                land_ptr: self.land_ptr,
-                land: self.land.into_pyobject(py)?.cast_into()?.unbind(),
-                terrain_ptr: self.terrain_ptr,
-                terrain: self.terrain.into_pyobject(py)?.cast_into()?.unbind(),
-                objects_ptr: self.objects_ptr,
-                objects: self.objects.into_pyobject(py)?.cast_into()?.unbind(),
-                elevation_ptr: self.elevation_ptr,
-                elevation: self.elevation.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMapData", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeMapData",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMapData {
         random_maps_ptr: i32,
         map_info_1: Py<PyList>,
         map_info_2: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMapData,
         PyRgeMapData {
             random_maps_ptr,
@@ -447,20 +357,4 @@ pub mod python {
             map_info_2
         }
     );
-
-    impl<'py> IntoPyObject<'py> for RgeMapData {
-        type Target = PyRgeMapData;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMapData {
-                random_maps_ptr: self.random_maps_ptr,
-                map_info_1: self.map_info_1.into_pyobject(py)?.cast_into()?.unbind(),
-                map_info_2: self.map_info_2.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

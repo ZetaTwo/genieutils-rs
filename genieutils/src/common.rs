@@ -64,10 +64,9 @@ pub(crate) fn write_string_id(id: &i32, wide: bool) -> BinResult<()> {
 
 #[derive(Clone, Copy, PartialEq, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-//#[cfg_attr( feature = "pyo3", derive(IntoPyObject, FromPyObject))]
 #[cfg_attr(
     feature = "pyo3",
-    pyclass(module = "genieutils_rspy", eq, eq_int, from_py_object)
+    pyclass(module = "genieutils_rs", eq, eq_int, from_py_object)
 )]
 /// Genie engine unit type
 pub enum UnitType {
@@ -134,7 +133,9 @@ pub(crate) mod python {
     use pyo3::conversion::FromPyObjectOwned;
     use pyo3::exceptions::PyTypeError;
     use pyo3::prelude::*;
-    use pyo3::types::PyString;
+    use pyo3::type_object::PyTypeCheck;
+    use pyo3::types::{PyList, PyString};
+    use pyo3::IntoPyObjectExt;
 
     impl<'py> FromPyObject<'_, 'py> for DebugString {
         type Error = PyErr;
@@ -157,16 +158,21 @@ pub(crate) mod python {
         }
     }
 
-    /// Converts a field of a Python class to its type in the Rust struct
-    pub(crate) trait PythonField<T> {
+    /// The type of a field in a Python class, for a field of type `T` in the Rust struct
+    pub(crate) trait PythonField<T>: Sized {
+        fn from_rust(value: T, py: Python<'_>) -> PyResult<Self>;
         fn to_rust(&self, py: Python<'_>) -> PyResult<T>;
     }
 
     macro_rules! impl_plain_field {
         ($($ty:ty),+) => {
             $(impl PythonField<$ty> for $ty {
+                fn from_rust(value: $ty, _py: Python<'_>) -> PyResult<Self> {
+                    Ok(value)
+                }
+
                 fn to_rust(&self, _py: Python<'_>) -> PyResult<$ty> {
-                    Ok(self.clone())
+                    Ok(*self)
                 }
             })+
         };
@@ -192,6 +198,10 @@ pub(crate) mod python {
     );
 
     impl PythonField<DebugString> for String {
+        fn from_rust(value: DebugString, _py: Python<'_>) -> PyResult<Self> {
+            Ok(value.int_str)
+        }
+
         fn to_rust(&self, _py: Python<'_>) -> PyResult<DebugString> {
             Ok(DebugString {
                 int_str: self.clone(),
@@ -201,8 +211,13 @@ pub(crate) mod python {
 
     impl<T, P> PythonField<T> for Py<P>
     where
-        T: for<'py> FromPyObjectOwned<'py>,
+        T: for<'py> IntoPyObject<'py> + for<'py> FromPyObjectOwned<'py>,
+        P: PyTypeCheck,
     {
+        fn from_rust(value: T, py: Python<'_>) -> PyResult<Self> {
+            Ok(value.into_bound_py_any(py)?.cast_into()?.unbind())
+        }
+
         fn to_rust(&self, py: Python<'_>) -> PyResult<T> {
             self.as_any()
                 .bind_borrowed(py)
@@ -211,60 +226,62 @@ pub(crate) mod python {
         }
     }
 
-    fn field_error(py: Python<'_>, field: &str, cause: PyErr) -> PyErr {
-        let err = PyTypeError::new_err(format!("failed to extract field {field}"));
-        err.set_cause(py, Some(cause));
-        err
+    /// A list of bytes, since PyO3 converts `Vec<u8>` to an immutable `bytes`
+    #[derive(FromPyObject, IntoPyObjectRef)]
+    pub struct ByteList(Py<PyList>);
+
+    impl PythonField<Vec<u8>> for ByteList {
+        fn from_rust(value: Vec<u8>, py: Python<'_>) -> PyResult<Self> {
+            Ok(Self(PyList::new(py, value)?.unbind()))
+        }
+
+        fn to_rust(&self, py: Python<'_>) -> PyResult<Vec<u8>> {
+            self.0.bind_borrowed(py).extract()
+        }
     }
 
-    pub(crate) fn copy_field<T>(
+    pub(crate) fn field_to_rust<T>(
         py: Python<'_>,
         value: &impl PythonField<T>,
         field: &str,
     ) -> PyResult<T> {
-        value.to_rust(py).map_err(|err| field_error(py, field, err))
+        value.to_rust(py).map_err(|cause| {
+            let err = PyTypeError::new_err(format!("failed to extract field {field}"));
+            err.set_cause(py, Some(cause));
+            err
+        })
     }
 
-    pub(crate) fn extract_attribute<'py, T>(
-        object: Borrowed<'_, 'py, PyAny>,
-        name: &Bound<'py, PyString>,
-        field: &str,
-    ) -> PyResult<T>
-    where
-        T: FromPyObjectOwned<'py>,
-    {
-        object
-            .getattr(name)?
-            .extract()
-            .map_err(Into::into)
-            .map_err(|err| field_error(object.py(), field, err))
-    }
-
-    /// Implements `FromPyObject` for a struct by copying the fields of its Python class.
-    /// Other objects are accepted if they have the same attributes, which is much slower.
-    macro_rules! impl_from_python {
+    /// Implements the conversions between a struct and its Python class. PyO3 can only derive
+    /// those to a dict, and from an object by looking up each attribute, which is much slower.
+    macro_rules! impl_python_conversions {
         ($rust:ident, $python:ident { $($field:ident),+ $(,)? }) => {
+            impl<'py> pyo3::IntoPyObject<'py> for $rust {
+                type Target = $python;
+                type Output = pyo3::Bound<'py, $python>;
+                type Error = pyo3::PyErr;
+
+                fn into_pyobject(self, py: pyo3::Python<'py>) -> pyo3::PyResult<Self::Output> {
+                    use $crate::common::python::PythonField;
+
+                    pyo3::Bound::new(py, $python {
+                        $($field: PythonField::from_rust(self.$field, py)?,)+
+                    })
+                }
+            }
+
             impl<'py> pyo3::FromPyObject<'_, 'py> for $rust {
                 type Error = pyo3::PyErr;
 
                 fn extract(object: pyo3::Borrowed<'_, 'py, pyo3::PyAny>) -> pyo3::PyResult<Self> {
-                    use $crate::common::python::{copy_field, extract_attribute};
+                    use $crate::common::python::field_to_rust;
 
                     let py = object.py();
-                    if let Ok(object) = object.cast::<$python>() {
-                        let object = object.try_borrow()?;
-                        return Ok(Self {
-                            $($field: copy_field(
-                                py,
-                                &object.$field,
-                                concat!(stringify!($rust), ".", stringify!($field)),
-                            )?,)+
-                        });
-                    }
+                    let object = object.cast::<$python>()?.try_borrow()?;
                     Ok(Self {
-                        $($field: extract_attribute(
-                            object,
-                            pyo3::intern!(py, stringify!($field)),
+                        $($field: field_to_rust(
+                            py,
+                            &object.$field,
                             concat!(stringify!($rust), ".", stringify!($field)),
                         )?,)+
                     })
@@ -272,5 +289,5 @@ pub(crate) mod python {
             }
         };
     }
-    pub(crate) use impl_from_python;
+    pub(crate) use impl_python_conversions;
 }

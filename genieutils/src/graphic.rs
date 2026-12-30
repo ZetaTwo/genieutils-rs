@@ -77,15 +77,20 @@ pub struct RgeSprite {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
-    use crate::common::python::impl_from_python;
+pub mod python {
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::{PyList, PyString};
 
     use super::{RgePictureList, RgeSoundList, RgeSprite};
 
-    #[pyclass(name = "RgePictureList", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgePictureList",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgePictureList {
         picture_num: i16,
         padding_1: i16,
@@ -96,7 +101,7 @@ mod python {
         padding_2: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgePictureList,
         PyRgePictureList {
             picture_num,
@@ -109,28 +114,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgePictureList {
-        type Target = PyRgePictureList;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgePictureList {
-                picture_num: self.picture_num,
-                padding_1: self.padding_1,
-                sprite: self.sprite,
-                offset_x: self.offset_x,
-                offset_y: self.offset_y,
-                facet: self.facet,
-                padding_2: self.padding_2,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeSoundList", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeSoundList",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeSoundList {
         frame: i16,
         sound: i16,
@@ -143,7 +133,7 @@ mod python {
         wwise_sound_id_3: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeSoundList,
         PyRgeSoundList {
             frame,
@@ -158,30 +148,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeSoundList {
-        type Target = PyRgeSoundList;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeSoundList {
-                frame: self.frame,
-                sound: self.sound,
-                wwise_sound_id: self.wwise_sound_id,
-                frame2: self.frame2,
-                sound2: self.sound2,
-                wwise_sound_id_2: self.wwise_sound_id_2,
-                frame3: self.frame3,
-                sound3: self.sound3,
-                wwise_sound_id_3: self.wwise_sound_id_3,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeSprite", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeSprite",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeSprite {
         name: Py<PyString>,
         pict_name: Py<PyString>,
@@ -209,7 +182,7 @@ mod python {
         sound_list: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeSprite,
         PyRgeSprite {
             name,
@@ -238,41 +211,4 @@ mod python {
             sound_list
         }
     );
-
-    impl<'py> IntoPyObject<'py> for RgeSprite {
-        type Target = PyRgeSprite;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeSprite {
-                name: self.name.into_pyobject(py)?.unbind(),
-                pict_name: self.pict_name.into_pyobject(py)?.unbind(),
-                particle_effect_name: self.particle_effect_name.into_pyobject(py)?.unbind(),
-                resource_id: self.resource_id,
-                loaded: self.loaded,
-                color_flag: self.color_flag,
-                draw_level: self.draw_level,
-                color_table: self.color_table,
-                transparent_picking_flag: self.transparent_picking_flag,
-                bounding_box: self.bounding_box,
-                main_sound: self.main_sound,
-                wwise_sound_id: self.wwise_sound_id,
-                micro_man_sound: self.micro_man_sound,
-                frame_num: self.frame_num,
-                facet_num: self.facet_num,
-                base_speed: self.base_speed,
-                duration: self.duration,
-                pause_between_loops: self.pause_between_loops,
-                flag: self.flag,
-                id: self.id,
-                mirror_flag: self.mirror_flag,
-                editor_flag: self.editor_flag,
-                draw_list: self.draw_list.into_pyobject(py)?.cast_into()?.unbind(),
-                sound_list: self.sound_list.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

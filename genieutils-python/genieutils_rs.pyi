@@ -1,5 +1,14 @@
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Type, TypeVar
 
+from typing_extensions import dataclass_transform
+
+_T = TypeVar("_T")
+
+# Every class has a constructor that takes all of its fields
+@dataclass_transform(eq_default=False)
+def _new_from_fields(cls: Type[_T]) -> Type[_T]: ...
+
+@_new_from_fields
 class RgeTask:
     task_type: int
     id: int
@@ -34,17 +43,20 @@ class RgeTask:
     wwise_resource_deposit_sound_id: int
     enabled: int
 
+@_new_from_fields
 class AttributeHeld:
     storage_type: int
     amount: float
     flag: int
 
+@_new_from_fields
 class RgeDamageSpriteInfo:
     sprite: int
     damage_percent: int
     padding: int
     flag: int
 
+@_new_from_fields
 class RgeMasterMovingObject:
     move_sprite: int
     run_sprite: int
@@ -61,6 +73,7 @@ class RgeMasterMovingObject:
     maximum_yaw_per_second_stationary: float
     min_collision_size_multiplier: float
 
+@_new_from_fields
 class RgeMasterActionObject:
     default_task: int
     search_radius: float
@@ -74,10 +87,12 @@ class RgeMasterActionObject:
     run_pattern: int
     tasks: List[RgeTask]
 
+@_new_from_fields
 class RgeArmorWeaponInfo:
     armor_weapon_type: int
     value: int
 
+@_new_from_fields
 class RgeMasterCombatObject:
     base_armor: int
     weapon: List[RgeArmorWeaponInfo]
@@ -107,6 +122,7 @@ class RgeMasterCombatObject:
     garrison_firepower: float
     attack_graphic_2: int
 
+@_new_from_fields
 class RgeMasterMissileObject:
     missile_type: int
     targetting_type: int
@@ -115,17 +131,20 @@ class RgeMasterMissileObject:
     area_effect_specials: int
     ballistics_ratio: float
 
+@_new_from_fields
 class AttributeCost:
     cost_type: int
     amount: int
     flag: int
 
+@_new_from_fields
 class TrainLocation:
     build_pts_required: int
     id_of_building_obj: int
     button_location: int
     hotkey_id: int
 
+@_new_from_fields
 class TribeMasterCombatObject:
     build_inventory: Tuple[AttributeCost, AttributeCost, AttributeCost]
     train_locations: List[TrainLocation]
@@ -161,11 +180,13 @@ class TribeMasterCombatObject:
     special_attack_flag: int
     orig_pierce_armor: int
 
+@_new_from_fields
 class BuildingAnnex:
     linked_id: int
     misplacement_x: float
     misplacement_y: float
 
+@_new_from_fields
 class TribeMasterBuildingObject:
     construction_sprite: int
     snow_sprite: int
@@ -194,6 +215,7 @@ class TribeMasterBuildingObject:
     salvage_id: int
     pillage_attr: Tuple[int, int, int, int, int, int]
 
+@_new_from_fields
 class RgeMasterStaticObject:
     master_type: int
     id: int
@@ -276,6 +298,7 @@ class RgeMasterStaticObject:
     tribe_combat: Optional[TribeMasterCombatObject]
     tribe_building: Optional[TribeMasterBuildingObject]
 
+@_new_from_fields
 class RgeMasterPlayer:
     player_type: int
     name: str
@@ -290,16 +313,19 @@ class RgeMasterPlayer:
 class Version:
     pass
 
+@_new_from_fields
 class RgeExtraTerrainTable:
     exit_tile_sprite_id: int
     enter_tile_sprite_id: int
     walk_tile_sprite_id: int
     walk_sprite_rate: int
 
+@_new_from_fields
 class TerrainRestriction:
     passable_buildable_dmg_multiplier: List[float]
     extra_terrain_info: List[RgeExtraTerrainTable]
 
+@_new_from_fields
 class RgeColorTable:
     id: int
     color_transform_base: int
@@ -311,6 +337,7 @@ class RgeColorTable:
     mini_map_color3: int
     reference_id: int
 
+@_new_from_fields
 class RgeSoundInfo:
     name: str
     resource_id: int
@@ -318,6 +345,7 @@ class RgeSoundInfo:
     player_id: int
     culture: int
 
+@_new_from_fields
 class RgeSound:
     id: int
     play_at_update_count: int
@@ -325,6 +353,7 @@ class RgeSound:
     total_probability: int
     sounds: List[RgeSoundInfo]
 
+@_new_from_fields
 class RgePictureList:
     picture_num: int
     padding_1: int
@@ -334,6 +363,7 @@ class RgePictureList:
     facet: int
     padding_2: int
 
+@_new_from_fields
 class RgeSoundList:
     frame: int
     sound: int
@@ -345,6 +375,7 @@ class RgeSoundList:
     sound3: int
     wwise_sound_id_3: int
 
+@_new_from_fields
 class RgeSprite:
     name: str
     pict_name: str
@@ -371,11 +402,13 @@ class RgeSprite:
     draw_list: List[RgePictureList]
     sound_list: List[RgeSoundList]
 
+@_new_from_fields
 class RgeTobPicts:
     count: int
     animations: int
     shape_index: int
 
+@_new_from_fields
 class RgeTileSet:
     loaded: int
     random: int
@@ -416,11 +449,13 @@ class RgeTileSet:
     num_obj_type: int
     phantom: int
 
+@_new_from_fields
 class RgeTileSize:
     width: int
     height: int
     y_delta: int
 
+@_new_from_fields
 class RgeMap:
     virtual_function_ptr: int
     map: int
@@ -457,6 +492,7 @@ class RgeMap:
     map_visible_flag: int
     fog_flag: int
 
+@_new_from_fields
 class RgeObjectDataEntry:
     obj_id: int
     terrain: int
@@ -472,6 +508,7 @@ class RgeObjectDataEntry:
     land_inner_radius: int
     land_outer_radius: int
 
+@_new_from_fields
 class RgeTerrainDataEntry:
     terrain_percent: int
     terrain_type: int
@@ -480,6 +517,7 @@ class RgeTerrainDataEntry:
     base_terrain_type: int
     clumpiness_factor: int
 
+@_new_from_fields
 class RgeLandDataEntry:
     land_id: int
     terrain_type: int
@@ -495,6 +533,7 @@ class RgeLandDataEntry:
     fade: int
     clumpiness_factor: int
 
+@_new_from_fields
 class RgeElevationDataEntry:
     elevation_percent: int
     elevation: int
@@ -503,6 +542,7 @@ class RgeElevationDataEntry:
     base_terrain_type: int
     base_elevation_type: int
 
+@_new_from_fields
 class RgeMapDataEntry:
     map_id: int
     map_edge_buffer1: int
@@ -514,16 +554,22 @@ class RgeMapDataEntry:
     base_terrain: int
     grown_land_percent: int
     id: int
+    land_ptr: int
     land: List[RgeLandDataEntry]
+    terrain_ptr: int
     terrain: List[RgeTerrainDataEntry]
+    objects_ptr: int
     objects: List[RgeObjectDataEntry]
+    elevation_ptr: int
     elevation: List[RgeElevationDataEntry]
 
+@_new_from_fields
 class RgeMapData:
     random_maps_ptr: int
     map_info_1: List[RgeMapDataEntry]
     map_info_2: List[RgeMapDataEntry]
 
+@_new_from_fields
 class RgeEffectCommand:
     command: int
     change_num1: int
@@ -531,28 +577,34 @@ class RgeEffectCommand:
     change_num3: int
     change_amount: float
 
+@_new_from_fields
 class RgeEffect:
     name: str
     effect_list: List[RgeEffectCommand]
 
+@_new_from_fields
 class RgeTaskList:
     list: List[RgeTask]
 
+@_new_from_fields
 class UnitHeaders:
     exists: int
     task_list: Optional[RgeTaskList]
 
+@_new_from_fields
 class TechAttributeCost:
     cost_type: int
     amount: int
     flag: int
 
+@_new_from_fields
 class ResearchLocation:
     build_obj_id: int
     research: int
     button_location: int
     hotkey_id: int
 
+@_new_from_fields
 class TechTree:
     pre_reqs: Tuple[int, int, int, int, int, int]
     attribute_cost: Tuple[
@@ -572,11 +624,13 @@ class TechTree:
     repeatable: int
     research_locations: List[ResearchLocation]
 
+@_new_from_fields
 class TribePreregs:
     number_preregs: int
     id: Tuple[int, int, int, int, int, int, int, int, int, int]
     prereg_type: Tuple[int, int, int, int, int, int, int, int, int, int]
 
+@_new_from_fields
 class TribeAges:
     age_id: int
     age_status: int
@@ -590,6 +644,7 @@ class TribeAges:
     max_age_len: int
     node_type: int
 
+@_new_from_fields
 class TribeBuildings:
     building_id: int
     building_status: int
@@ -603,6 +658,7 @@ class TribeBuildings:
     node_type: int
     inabling_tech_id: int
 
+@_new_from_fields
 class TribeUnits:
     unit_id: int
     unit_status: int
@@ -615,6 +671,7 @@ class TribeUnits:
     node_type: int
     inabling_tech_id: int
 
+@_new_from_fields
 class TribeTechnologies:
     tech_id: int
     tech_status: int
@@ -627,6 +684,7 @@ class TribeTechnologies:
     level_no: int
     node_type: int
 
+@_new_from_fields
 class TribeTechTree:
     number_grps: int
     tech_tree_ages: List[TribeAges]
@@ -634,6 +692,7 @@ class TribeTechTree:
     tech_tree_units: List[TribeUnits]
     tech_tree_techs: List[TribeTechnologies]
 
+@_new_from_fields
 class DatFile:
     version: Version
     float_ptr_terrain_tables: List[int]

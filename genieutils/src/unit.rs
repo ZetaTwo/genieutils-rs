@@ -544,7 +544,7 @@ pub struct RgeMasterStaticObject {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub mod python {
     use super::AttributeCost;
     use super::AttributeHeld;
     use super::BuildingAnnex;
@@ -558,22 +558,27 @@ mod python {
     use super::TrainLocation;
     use super::TribeMasterBuildingObject;
     use super::TribeMasterCombatObject;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyAny;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
     use pyo3::types::PyTuple;
 
-    #[pyclass(name = "AttributeHeld", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "AttributeHeld",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyAttributeHeld {
         storage_type: i16,
         amount: f32,
         flag: u8,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         AttributeHeld,
         PyAttributeHeld {
             storage_type,
@@ -582,25 +587,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for AttributeHeld {
-        type Target = PyAttributeHeld;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyAttributeHeld {
-                storage_type: self.storage_type,
-                amount: self.amount,
-                flag: self.flag,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeDamageSpriteInfo", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeDamageSpriteInfo",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeDamageSpriteInfo {
         sprite: i16,
         damage_percent: u8,
@@ -608,7 +601,7 @@ mod python {
         flag: u8,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeDamageSpriteInfo,
         PyRgeDamageSpriteInfo {
             sprite,
@@ -618,26 +611,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeDamageSpriteInfo {
-        type Target = PyRgeDamageSpriteInfo;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeDamageSpriteInfo {
-                sprite: self.sprite,
-                damage_percent: self.damage_percent,
-                padding: self.padding,
-                flag: self.flag,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMasterMovingObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeMasterMovingObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMasterMovingObject {
         move_sprite: i16,
         run_sprite: i16,
@@ -655,7 +635,7 @@ mod python {
         min_collision_size_multiplier: f32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMasterMovingObject,
         PyRgeMasterMovingObject {
             move_sprite,
@@ -675,36 +655,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeMasterMovingObject {
-        type Target = PyRgeMasterMovingObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMasterMovingObject {
-                move_sprite: self.move_sprite,
-                run_sprite: self.run_sprite,
-                turn_speed: self.turn_speed,
-                size_class: self.size_class,
-                obj_trail_id: self.obj_trail_id,
-                obj_trail_options: self.obj_trail_options,
-                obj_trail_spacing: self.obj_trail_spacing,
-                move_algorithem: self.move_algorithem,
-                turn_radius: self.turn_radius,
-                turn_radius_speed: self.turn_radius_speed,
-                maximum_yaw_per_second_moving: self.maximum_yaw_per_second_moving,
-                stationary_yaw_revolution_time: self.stationary_yaw_revolution_time,
-                maximum_yaw_per_second_stationary: self.maximum_yaw_per_second_stationary,
-                min_collision_size_multiplier: self.min_collision_size_multiplier,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMasterActionObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeMasterActionObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMasterActionObject {
         default_task: i16,
         search_radius: f32,
@@ -719,7 +676,7 @@ mod python {
         tasks: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMasterActionObject,
         PyRgeMasterActionObject {
             default_task,
@@ -736,39 +693,19 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeMasterActionObject {
-        type Target = PyRgeMasterActionObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMasterActionObject {
-                default_task: self.default_task,
-                search_radius: self.search_radius,
-                work_rate: self.work_rate,
-                drop_site: self.drop_site.into_pyobject(py)?.cast_into()?.unbind(),
-                task_by_group: self.task_by_group,
-                command_sound: self.command_sound,
-                move_sound: self.move_sound,
-                wwise_attack_sound_id: self.wwise_attack_sound_id,
-                wwise_move_sound_id: self.wwise_move_sound_id,
-                run_pattern: self.run_pattern,
-                tasks: self.tasks.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeArmorWeaponInfo", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeArmorWeaponInfo",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeArmorWeaponInfo {
         armor_weapon_type: i16,
         value: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeArmorWeaponInfo,
         PyRgeArmorWeaponInfo {
             armor_weapon_type,
@@ -776,24 +713,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeArmorWeaponInfo {
-        type Target = PyRgeArmorWeaponInfo;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeArmorWeaponInfo {
-                armor_weapon_type: self.armor_weapon_type,
-                value: self.value,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMasterCombatObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeMasterCombatObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMasterCombatObject {
         base_armor: i16,
         weapon: Py<PyList>,
@@ -824,7 +750,7 @@ mod python {
         attack_graphic_2: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMasterCombatObject,
         PyRgeMasterCombatObject {
             base_armor,
@@ -857,49 +783,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeMasterCombatObject {
-        type Target = PyRgeMasterCombatObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMasterCombatObject {
-                base_armor: self.base_armor,
-                weapon: self.weapon.into_pyobject(py)?.cast_into()?.unbind(),
-                armor: self.armor.into_pyobject(py)?.cast_into()?.unbind(),
-                defense_terrain_bonus: self.defense_terrain_bonus,
-                bonus_damage_resistance: self.bonus_damage_resistance,
-                weapon_range: self.weapon_range,
-                area_effect_range: self.area_effect_range,
-                speed_of_attack: self.speed_of_attack,
-                missile_id: self.missile_id,
-                base_hit_chance: self.base_hit_chance,
-                break_off_combat: self.break_off_combat,
-                fire_missile_at_frame: self.fire_missile_at_frame,
-                weapon_offset: self.weapon_offset.into_pyobject(py)?.unbind(),
-                area_effect_level: self.area_effect_level,
-                minimum_weapon_range: self.minimum_weapon_range,
-                missed_missile_spread: self.missed_missile_spread,
-                fight_sprite: self.fight_sprite,
-                orig_armor: self.orig_armor,
-                orig_weapon: self.orig_weapon,
-                orig_weapon_range: self.orig_weapon_range,
-                orig_speed_of_attack: self.orig_speed_of_attack,
-                blast_damage: self.blast_damage,
-                damage_reflection: self.damage_reflection,
-                friendly_fire_damage: self.friendly_fire_damage,
-                interrupt_frame: self.interrupt_frame,
-                garrison_firepower: self.garrison_firepower,
-                attack_graphic_2: self.attack_graphic_2,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMasterMissileObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeMasterMissileObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMasterMissileObject {
         missile_type: u8,
         targetting_type: u8,
@@ -909,7 +799,7 @@ mod python {
         ballistics_ratio: f32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMasterMissileObject,
         PyRgeMasterMissileObject {
             missile_type,
@@ -921,35 +811,20 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeMasterMissileObject {
-        type Target = PyRgeMasterMissileObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMasterMissileObject {
-                missile_type: self.missile_type,
-                targetting_type: self.targetting_type,
-                missile_hit_info: self.missile_hit_info,
-                missile_die_info: self.missile_die_info,
-                area_effect_specials: self.area_effect_specials,
-                ballistics_ratio: self.ballistics_ratio,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "AttributeCost", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "AttributeCost",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyAttributeCost {
         cost_type: i16,
         amount: i16,
         flag: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         AttributeCost,
         PyAttributeCost {
             cost_type,
@@ -958,24 +833,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for AttributeCost {
-        type Target = PyAttributeCost;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyAttributeCost {
-                cost_type: self.cost_type,
-                amount: self.amount,
-                flag: self.flag,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "TrainLocation", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "TrainLocation",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyTrainLocation {
         build_pts_required: i16,
         id_of_building_obj: i16,
@@ -983,7 +847,7 @@ mod python {
         hotkey_id: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         TrainLocation,
         PyTrainLocation {
             build_pts_required,
@@ -993,26 +857,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for TrainLocation {
-        type Target = PyTrainLocation;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTrainLocation {
-                build_pts_required: self.build_pts_required,
-                id_of_building_obj: self.id_of_building_obj,
-                button_location: self.button_location,
-                hotkey_id: self.hotkey_id,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "TribeMasterCombatObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "TribeMasterCombatObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyTribeMasterCombatObject {
         build_inventory: Py<PyTuple>,
         train_locations: Py<PyList>,
@@ -1049,7 +900,7 @@ mod python {
         orig_pierce_armor: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         TribeMasterCombatObject,
         PyTribeMasterCombatObject {
             build_inventory,
@@ -1088,66 +939,20 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for TribeMasterCombatObject {
-        type Target = PyTribeMasterCombatObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTribeMasterCombatObject {
-                build_inventory: self.build_inventory.into_pyobject(py)?.unbind(),
-                train_locations: self
-                    .train_locations
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                rear_attack_modifier: self.rear_attack_modifier,
-                flank_attack_modifier: self.flank_attack_modifier,
-                tribe_unit_type: self.tribe_unit_type,
-                hero_flag: self.hero_flag,
-                garrison_sprite: self.garrison_sprite,
-                spawning_graphic: self.spawning_graphic,
-                upgrade_graphic: self.upgrade_graphic,
-                hero_glow_graphic: self.hero_glow_graphic,
-                idle_attack_graphic: self.idle_attack_graphic,
-                max_charge: self.max_charge,
-                recharge_rate: self.recharge_rate,
-                charge_event: self.charge_event,
-                charge_type: self.charge_type,
-                charge_target: self.charge_target,
-                charge_projectile_unit: self.charge_projectile_unit,
-                attack_priority: self.attack_priority,
-                invulnerability_level: self.invulnerability_level,
-                button_icon_id: self.button_icon_id,
-                button_short_tooltip_id: self.button_short_tooltip_id,
-                button_extended_tooltip_id: self.button_extended_tooltip_id,
-                button_hotkey_action: self.button_hotkey_action,
-                min_conversion_time_mod: self.min_conversion_time_mod,
-                max_conversion_time_mod: self.max_conversion_time_mod,
-                conversion_chance_mod: self.conversion_chance_mod,
-                volley_fire_amount: self.volley_fire_amount,
-                max_attacks_in_volley: self.max_attacks_in_volley,
-                volley_spread: self.volley_spread.into_pyobject(py)?.unbind(),
-                volley_missile_id: self.volley_missile_id,
-                special_attack_sprite_id: self.special_attack_sprite_id,
-                special_attack_flag: self.special_attack_flag,
-                orig_pierce_armor: self.orig_pierce_armor,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "BuildingAnnex", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "BuildingAnnex",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyBuildingAnnex {
         linked_id: i16,
         misplacement_x: f32,
         misplacement_y: f32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         BuildingAnnex,
         PyBuildingAnnex {
             linked_id,
@@ -1156,25 +961,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for BuildingAnnex {
-        type Target = PyBuildingAnnex;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyBuildingAnnex {
-                linked_id: self.linked_id,
-                misplacement_x: self.misplacement_x,
-                misplacement_y: self.misplacement_y,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "TribeMasterBuildingObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "TribeMasterBuildingObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyTribeMasterBuildingObject {
         construction_sprite: i16,
         snow_sprite: i16,
@@ -1204,7 +997,7 @@ mod python {
         pillage_attr: Py<PyTuple>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         TribeMasterBuildingObject,
         PyTribeMasterBuildingObject {
             construction_sprite,
@@ -1236,48 +1029,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for TribeMasterBuildingObject {
-        type Target = PyTribeMasterBuildingObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTribeMasterBuildingObject {
-                construction_sprite: self.construction_sprite,
-                snow_sprite: self.snow_sprite,
-                destruction_graphic_id: self.destruction_graphic_id,
-                destruction_rubble_graphic_id: self.destruction_rubble_graphic_id,
-                researching_graphic: self.researching_graphic,
-                research_completed_graphic: self.research_completed_graphic,
-                building_connect_flag: self.building_connect_flag,
-                building_facet: self.building_facet,
-                build_and_go_away: self.build_and_go_away,
-                on_build_make_obj: self.on_build_make_obj,
-                on_build_make_tile: self.on_build_make_tile,
-                on_build_make_overlay: self.on_build_make_overlay,
-                on_build_make_tech: self.on_build_make_tech,
-                can_burn: self.can_burn,
-                annexes: self.annexes.into_pyobject(py)?.unbind(),
-                construction_id: self.construction_id,
-                open_close_id: self.open_close_id,
-                open_close_sound: self.open_close_sound,
-                construction_sound: self.construction_sound,
-                wwise_transform_sound_id: self.wwise_transform_sound_id,
-                wwise_construction_sound_id: self.wwise_construction_sound_id,
-                garrison_units: self.garrison_units,
-                garrison_heal_rate: self.garrison_heal_rate,
-                garrison_repair_rate: self.garrison_repair_rate,
-                salvage_id: self.salvage_id,
-                pillage_attr: self.pillage_attr.into_pyobject(py)?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "RgeMasterStaticObject", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-
+    #[pyclass(
+        name = "RgeMasterStaticObject",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMasterStaticObject {
         master_type: u8,
         id: i16,
@@ -1361,7 +1119,7 @@ mod python {
         tribe_building: Py<PyAny>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMasterStaticObject,
         PyRgeMasterStaticObject {
             master_type,
@@ -1446,97 +1204,4 @@ mod python {
             tribe_building
         }
     );
-
-    impl<'py> IntoPyObject<'py> for RgeMasterStaticObject {
-        type Target = PyRgeMasterStaticObject;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMasterStaticObject {
-                master_type: self.master_type,
-                id: self.id,
-                string_id: self.string_id,
-                string_id2: self.string_id2,
-                object_group: self.object_group,
-                sprite: self.sprite.into_pyobject(py)?.unbind(),
-                death_sprite: self.death_sprite,
-                undead_sprite: self.undead_sprite,
-                undead_flag: self.undead_flag,
-                hp: self.hp,
-                los: self.los,
-                obj_max: self.obj_max,
-                radius_x: self.radius_x,
-                radius_y: self.radius_y,
-                radius_z: self.radius_z,
-                created_sound: self.created_sound,
-                damage_sound: self.damage_sound,
-                death_spawn_obj_id: self.death_spawn_obj_id,
-                blood_unit_id: self.blood_unit_id,
-                sort_number: self.sort_number,
-                can_be_built_on: self.can_be_built_on,
-                button_pict: self.button_pict,
-                hide_in_scenario_editor: self.hide_in_scenario_editor,
-                portrait_pict: self.portrait_pict,
-                available: self.available,
-                disabled: self.disabled,
-                tile_req: self.tile_req.into_pyobject(py)?.unbind(),
-                center_tile_req: self.center_tile_req.into_pyobject(py)?.unbind(),
-                construction_radius: self.construction_radius.into_pyobject(py)?.unbind(),
-                elevation_flag: self.elevation_flag,
-                fog_flag: self.fog_flag,
-                terrain: self.terrain,
-                movement_type: self.movement_type,
-                attribute_max_amount: self.attribute_max_amount,
-                attribute_rot: self.attribute_rot,
-                area_effect_object_level: self.area_effect_object_level,
-                combat_level: self.combat_level,
-                select_level: self.select_level,
-                map_draw_level: self.map_draw_level,
-                unit_level: self.unit_level,
-                multiple_attribute_mod: self.multiple_attribute_mod,
-                map_color: self.map_color,
-                help_string_id: self.help_string_id,
-                help_page_id: self.help_page_id,
-                hotkey_id: self.hotkey_id,
-                recyclable: self.recyclable,
-                track_as_resource: self.track_as_resource,
-                create_doppleganger_on_death: self.create_doppleganger_on_death,
-                resource_group: self.resource_group,
-                occlusion_flag: self.occlusion_flag,
-                obstruction_type: self.obstruction_type,
-                obstruction_class: self.obstruction_class,
-                object_flags: self.object_flags,
-                draw_flag: self.draw_flag,
-                draw_color: self.draw_color,
-                outline_radius_x: self.outline_radius_x,
-                outline_radius_y: self.outline_radius_y,
-                outline_radius_z: self.outline_radius_z,
-                scenario_triggers_1: self.scenario_triggers_1,
-                scenario_triggers_2: self.scenario_triggers_2,
-                attribute_held: self.attribute_held.into_pyobject(py)?.unbind(),
-                damage_sprites: self.damage_sprites.into_pyobject(py)?.cast_into()?.unbind(),
-                selected_sound: self.selected_sound,
-                death_sound: self.death_sound,
-                wwise_train_sound_id: self.wwise_train_sound_id,
-                wwise_damage_sound_id: self.wwise_damage_sound_id,
-                wwise_selection_sound_id: self.wwise_selection_sound_id,
-                wwise_dying_sound_id: self.wwise_dying_sound_id,
-                attack_reaction: self.attack_reaction,
-                convert_terrain_flag: self.convert_terrain_flag,
-                name: self.name.into_pyobject(py)?.unbind(),
-                copy_id: self.copy_id,
-                base_id: self.base_id,
-                speed: self.speed,
-                moving: self.moving.into_pyobject(py)?.unbind(),
-                action: self.action.into_pyobject(py)?.unbind(),
-                combat: self.combat.into_pyobject(py)?.unbind(),
-                missile: self.missile.into_pyobject(py)?.unbind(),
-                tribe_combat: self.tribe_combat.into_pyobject(py)?.unbind(),
-                tribe_building: self.tribe_building.into_pyobject(py)?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

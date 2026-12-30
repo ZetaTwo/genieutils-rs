@@ -180,7 +180,7 @@ impl DatFile {
 pub mod python {
     use super::DatFile;
     use super::Version;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use crate::randommaps::python::PyRgeMapData;
     use crate::techtree::python::PyTribeTechTree;
     use crate::terrainblock::python::PyRgeMap;
@@ -189,8 +189,13 @@ pub mod python {
     use pyo3::prelude::*;
     use pyo3::types::PyList;
 
-    #[pyclass(name = "DatFile", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "DatFile",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyDatFile {
         pub version: Py<Version>,
         pub float_ptr_terrain_tables: Py<PyList>,
@@ -216,7 +221,7 @@ pub mod python {
         pub tech_tree_help: Py<PyTribeTechTree>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         DatFile,
         PyDatFile {
             version,
@@ -244,100 +249,33 @@ pub mod python {
         }
     );
 
-    #[pyclass(name = "PyDatFileWrapper", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
-    pub struct PyDatFileWrapper {
-        datfile: Py<PyDatFile>,
+    fn value_error(err: binrw::Error) -> PyErr {
+        PyValueError::new_err(err.to_string())
     }
 
-    impl<'py> IntoPyObject<'py> for DatFile {
-        type Target = PyDatFile;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyDatFile {
-                version: self.version.into_pyobject(py)?.unbind(),
-                float_ptr_terrain_tables: self
-                    .float_ptr_terrain_tables
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                extra_terrain_info_pointers: self
-                    .extra_terrain_info_pointers
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                terrains: self.terrains.into_pyobject(py)?.cast_into()?.unbind(),
-                color_tables: self.color_tables.into_pyobject(py)?.cast_into()?.unbind(),
-                sounds: self.sounds.into_pyobject(py)?.cast_into()?.unbind(),
-                sprite_pointers: self
-                    .sprite_pointers
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                sprites: self.sprites.into_pyobject(py)?.cast_into()?.unbind(),
-                map: self.map.into_pyobject(py)?.unbind(),
-                random_map: self.random_map.into_pyobject(py)?.unbind(),
-                effects: self.effects.into_pyobject(py)?.cast_into()?.unbind(),
-                tasks: self.tasks.into_pyobject(py)?.cast_into()?.unbind(),
-                master_players: self.master_players.into_pyobject(py)?.cast_into()?.unbind(),
-                tech_tree: self.tech_tree.into_pyobject(py)?.cast_into()?.unbind(),
-                time_slice: self.time_slice,
-                unit_kill_rate: self.unit_kill_rate,
-                unit_kill_total: self.unit_kill_total,
-                unit_hit_point_rate: self.unit_hit_point_rate,
-                unit_hit_point_total: self.unit_hit_point_total,
-                razing_kill_rate: self.razing_kill_rate,
-                razing_kill_total: self.razing_kill_total,
-                tech_tree_help: self.tech_tree_help.into_pyobject(py)?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
     #[pymethods]
     impl PyDatFile {
         #[staticmethod]
-        #[pyo3(name = "parse_compressed")]
-        fn parse_compressed(py: Python<'_>, data: &[u8]) -> PyResult<Py<Self>> {
-            let datfile = DatFile::parse_compressed(data)
-                .map_err(|err| PyValueError::new_err(err.to_string()))?;
-            Ok(datfile.into_pyobject(py)?.unbind())
+        fn parse_compressed(data: &[u8]) -> PyResult<DatFile> {
+            DatFile::parse_compressed(data).map_err(value_error)
         }
 
         #[staticmethod]
-        #[pyo3(name = "parse")]
-        fn parse(py: Python<'_>, data: &[u8]) -> PyResult<Py<Self>> {
-            let datfile =
-                DatFile::parse(data).map_err(|err| PyValueError::new_err(err.to_string()))?;
-            Ok(datfile.into_pyobject(py)?.unbind())
+        fn parse(data: &[u8]) -> PyResult<DatFile> {
+            DatFile::parse(data).map_err(value_error)
         }
 
         #[staticmethod]
-        #[pyo3(name = "decompress")]
         fn decompress(data: &[u8]) -> PyResult<Vec<u8>> {
-            let data =
-                DatFile::decompress(data).map_err(|err| PyValueError::new_err(err.to_string()))?;
-            Ok(data)
+            DatFile::decompress(data).map_err(value_error)
         }
 
-        #[pyo3(name = "serialize")]
-        fn serialize(data: &Bound<'_, PyDatFile>) -> PyResult<Vec<u8>> {
-            let datfile: DatFile = data.extract()?;
-            let data = datfile
-                .serialize()
-                .map_err(|err| PyValueError::new_err(err.to_string()))?;
-            Ok(data)
+        fn serialize(slf: &Bound<'_, Self>) -> PyResult<Vec<u8>> {
+            slf.extract::<DatFile>()?.serialize().map_err(value_error)
         }
 
-        #[pyo3(name = "pack")]
-        fn pack(data: &Bound<'_, PyDatFile>) -> PyResult<Vec<u8>> {
-            let datfile: DatFile = data.extract()?;
-            let data = datfile
-                .pack()
-                .map_err(|err| PyValueError::new_err(err.to_string()))?;
-            Ok(data)
+        fn pack(slf: &Bound<'_, Self>) -> PyResult<Vec<u8>> {
+            slf.extract::<DatFile>()?.pack().map_err(value_error)
         }
     }
 }

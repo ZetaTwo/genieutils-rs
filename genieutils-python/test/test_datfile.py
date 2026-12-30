@@ -1,8 +1,7 @@
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
-from genieutils_rs import DatFile
+from genieutils_rs import DatFile, RgeEffect, RgeEffectCommand
 
 DATFILE = Path(__file__).parent / "empires2_x2_p1.dat"
 
@@ -52,17 +51,24 @@ def test_damage_percent_is_a_percentage(decompressed):
     assert {graphic.damage_percent for unit in units for graphic in unit.damage_sprites} == {25, 33, 50, 66, 75}
 
 
-def test_other_objects_with_the_same_attributes_can_be_saved(decompressed):
+def test_byte_lists_can_be_edited_in_place(decompressed):
     datfile = DatFile.parse(decompressed)
-    colours = datfile.color_tables
-    fields = [name for name in dir(colours[0]) if not name.startswith("_")]
-    colours.append(SimpleNamespace(**{name: getattr(colours[0], name) for name in fields}))
-    colours[-1].id = 123
+    datfile.map.terrain_types[0].obj_placement_flag[-1] = 7
 
-    edited = DatFile.parse(datfile.serialize())
+    assert DatFile.parse(datfile.serialize()).map.terrain_types[0].obj_placement_flag[-1] == 7
 
-    assert len(edited.color_tables) == len(colours)
-    assert edited.color_tables[-1].id == 123
+
+def test_new_objects_can_be_saved(decompressed):
+    datfile = DatFile.parse(decompressed)
+    command = RgeEffectCommand(command=4, change_num1=83, change_num2=-1, change_num3=0, change_amount=15.0)
+    datfile.effects.append(RgeEffect(name="More villager HP", effect_list=[command]))
+
+    effect = DatFile.parse(datfile.serialize()).effects[-1]
+
+    assert effect.name == "More villager HP"
+    assert len(effect.effect_list) == 1
+    assert effect.effect_list[0].change_num1 == 83
+    assert effect.effect_list[0].change_amount == 15.0
 
 
 def test_error_names_the_field(decompressed):

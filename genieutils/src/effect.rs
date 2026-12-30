@@ -29,15 +29,21 @@ pub struct RgeEffect {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub mod python {
     use super::RgeEffect;
     use super::RgeEffectCommand;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
-    #[pyclass(name = "RgeEffectCommand", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+
+    #[pyclass(
+        name = "RgeEffectCommand",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeEffectCommand {
         pub command: u8,
         pub change_num1: i16,
@@ -46,7 +52,7 @@ mod python {
         pub change_amount: f32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeEffectCommand,
         PyRgeEffectCommand {
             command,
@@ -57,44 +63,17 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeEffectCommand {
-        type Target = PyRgeEffectCommand;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeEffectCommand {
-                command: self.command,
-                change_num1: self.change_num1,
-                change_num2: self.change_num2,
-                change_num3: self.change_num3,
-                change_amount: self.change_amount,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-    #[pyclass(name = "RgeEffect", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeEffect",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeEffect {
         name: Py<PyString>,
         effect_list: Py<PyList>,
     }
 
-    impl_from_python!(RgeEffect, PyRgeEffect { name, effect_list });
-
-    impl<'py> IntoPyObject<'py> for RgeEffect {
-        type Target = PyRgeEffect;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeEffect {
-                name: self.name.into_pyobject(py)?.unbind(),
-                effect_list: self.effect_list.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
+    impl_python_conversions!(RgeEffect, PyRgeEffect { name, effect_list });
 }

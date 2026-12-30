@@ -27,12 +27,17 @@ pub struct TerrainRestriction {
 pub mod python {
     use super::RgeExtraTerrainTable;
     use super::TerrainRestriction;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
 
-    #[pyclass(name = "RgeExtraTerrainTable", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeExtraTerrainTable",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeExtraTerrainTable {
         pub exit_tile_sprite_id: i32,
         pub enter_tile_sprite_id: i32,
@@ -40,7 +45,7 @@ pub mod python {
         pub walk_sprite_rate: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeExtraTerrainTable,
         PyRgeExtraTerrainTable {
             exit_tile_sprite_id,
@@ -50,58 +55,23 @@ pub mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for RgeExtraTerrainTable {
-        type Target = PyRgeExtraTerrainTable;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeExtraTerrainTable {
-                exit_tile_sprite_id: self.exit_tile_sprite_id,
-                enter_tile_sprite_id: self.enter_tile_sprite_id,
-                walk_tile_sprite_id: self.walk_tile_sprite_id,
-                walk_sprite_rate: self.walk_sprite_rate,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "TerrainRestriction", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "TerrainRestriction",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyTerrainRestriction {
         pub passable_buildable_dmg_multiplier: Py<PyList>,
         pub extra_terrain_info: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         TerrainRestriction,
         PyTerrainRestriction {
             passable_buildable_dmg_multiplier,
             extra_terrain_info
         }
     );
-
-    impl<'py> IntoPyObject<'py> for TerrainRestriction {
-        type Target = PyTerrainRestriction;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTerrainRestriction {
-                passable_buildable_dmg_multiplier: self
-                    .passable_buildable_dmg_multiplier
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                extra_terrain_info: self
-                    .extra_terrain_info
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

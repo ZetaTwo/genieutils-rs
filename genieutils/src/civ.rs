@@ -49,15 +49,20 @@ pub struct RgeMasterPlayer {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub mod python {
     use super::RgeMasterPlayer;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
-    #[pyclass(name = "RgeMasterPlayer", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
 
+    #[pyclass(
+        name = "RgeMasterPlayer",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeMasterPlayer {
         player_type: u8,
         name: Py<PyString>,
@@ -69,7 +74,7 @@ mod python {
         master_objects: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeMasterPlayer,
         PyRgeMasterPlayer {
             player_type,
@@ -82,29 +87,4 @@ mod python {
             master_objects
         }
     );
-
-    impl<'py> IntoPyObject<'py> for RgeMasterPlayer {
-        type Target = PyRgeMasterPlayer;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeMasterPlayer {
-                player_type: self.player_type,
-                name: self.name.into_pyobject(py)?.unbind(),
-                tribe_effect: self.tribe_effect,
-                team_effect: self.team_effect,
-                attributes: self.attributes.into_pyobject(py)?.cast_into()?.unbind(),
-                culture: self.culture,
-                master_object_pointers: self
-                    .master_object_pointers
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                master_objects: self.master_objects.into_pyobject(py)?.cast_into()?.unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

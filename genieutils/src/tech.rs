@@ -94,25 +94,30 @@ pub struct TechTree {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub mod python {
     use super::ResearchLocation;
     use super::TechAttributeCost;
     use super::TechTree;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
     use pyo3::types::PyTuple;
 
-    #[pyclass(name = "TechAttributeCost", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "TechAttributeCost",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyTechAttributeCost {
         cost_type: i16,
         amount: i16,
         flag: u8,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         TechAttributeCost,
         PyTechAttributeCost {
             cost_type,
@@ -121,24 +126,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for TechAttributeCost {
-        type Target = PyTechAttributeCost;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTechAttributeCost {
-                cost_type: self.cost_type,
-                amount: self.amount,
-                flag: self.flag,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "ResearchLocation", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "ResearchLocation",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyResearchLocation {
         build_obj_id: i16,
         research: i16,
@@ -146,7 +140,7 @@ mod python {
         hotkey_id: i32,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         ResearchLocation,
         PyResearchLocation {
             build_obj_id,
@@ -156,25 +150,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for ResearchLocation {
-        type Target = PyResearchLocation;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyResearchLocation {
-                build_obj_id: self.build_obj_id,
-                research: self.research,
-                button_location: self.button_location,
-                hotkey_id: self.hotkey_id,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
-
-    #[pyclass(name = "TechTree", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "TechTree",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyTechTree {
         pre_reqs: (i16, i16, i16, i16, i16, i16),
         attribute_cost: Py<PyTuple>,
@@ -193,7 +175,7 @@ mod python {
         research_locations: Py<PyList>,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         TechTree,
         PyTechTree {
             pre_reqs,
@@ -213,36 +195,4 @@ mod python {
             research_locations
         }
     );
-
-    impl<'py> IntoPyObject<'py> for TechTree {
-        type Target = PyTechTree;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTechTree {
-                pre_reqs: self.pre_reqs,
-                attribute_cost: self.attribute_cost.into_pyobject(py)?.unbind(),
-                pre_reqs_required: self.pre_reqs_required,
-                pre_req_civ: self.pre_req_civ,
-                pre_req_civ_ignore_full_tech_flag: self.pre_req_civ_ignore_full_tech_flag,
-                string_id: self.string_id,
-                string_id2: self.string_id2,
-                effect: self.effect,
-                track: self.track,
-                icon: self.icon,
-                help_string_id: self.help_string_id,
-                help_page_id: self.help_page_id,
-                name: self.name.into_pyobject(py)?.unbind(),
-                repeatable: self.repeatable,
-                research_locations: self
-                    .research_locations
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }

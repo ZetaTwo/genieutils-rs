@@ -49,13 +49,18 @@ pub struct RgeTask {
 }
 
 #[cfg(feature = "pyo3")]
-mod python {
+pub mod python {
     use super::RgeTask;
-    use crate::common::python::impl_from_python;
+    use crate::common::python::impl_python_conversions;
     use pyo3::prelude::*;
 
-    #[pyclass(name = "RgeTask", module = "genieutils_rspy")]
-    #[pyo3(get_all, set_all)]
+    #[pyclass(
+        name = "RgeTask",
+        module = "genieutils_rs",
+        get_all,
+        set_all,
+        new = "from_fields"
+    )]
     pub struct PyRgeTask {
         task_type: i16,
         id: i16,
@@ -91,7 +96,7 @@ mod python {
         enabled: i16,
     }
 
-    impl_from_python!(
+    impl_python_conversions!(
         RgeTask,
         PyRgeTask {
             task_type,
@@ -128,51 +133,6 @@ mod python {
             enabled
         }
     );
-
-    impl<'py> IntoPyObject<'py> for RgeTask {
-        type Target = PyRgeTask;
-        type Output = Bound<'py, Self::Target>;
-        type Error = PyErr;
-
-        fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyRgeTask {
-                task_type: self.task_type,
-                id: self.id,
-                is_default: self.is_default,
-                action_type: self.action_type,
-                object_group: self.object_group,
-                object_id: self.object_id,
-                terrain_id: self.terrain_id,
-                attribute_type: self.attribute_type,
-                attribute_type2: self.attribute_type2,
-                attribute_type3: self.attribute_type3,
-                attribute_type4: self.attribute_type4,
-                work_val1: self.work_val1,
-                work_val2: self.work_val2,
-                work_range: self.work_range,
-                search_flag: self.search_flag,
-                search_wait_time: self.search_wait_time,
-                combat_level: self.combat_level,
-                combat_level_flag: self.combat_level_flag,
-                work_flag: self.work_flag,
-                work_flag2: self.work_flag2,
-                owner_type: self.owner_type,
-                holding_attr: self.holding_attr,
-                state_building: self.state_building,
-                move_sprite: self.move_sprite,
-                work_sprite: self.work_sprite,
-                work_sprite2: self.work_sprite2,
-                carry_sprite: self.carry_sprite,
-                work_sound: self.work_sound,
-                work_sound2: self.work_sound2,
-                wwise_resource_gathering_sound_id: self.wwise_resource_gathering_sound_id,
-                wwise_resource_deposit_sound_id: self.wwise_resource_deposit_sound_id,
-                enabled: self.enabled,
-            };
-
-            Ok(Py::new(py, res)?.into_bound(py))
-        }
-    }
 }
 
 #[cfg(test)]
