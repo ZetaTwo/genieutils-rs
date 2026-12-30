@@ -19,17 +19,19 @@ cargo add --git https://github.com/ZetaTwo/genieutils-rs genieutils
 ```
 
 ```rust
+use std::fs::File;
+
 use genieutils::DatFile;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut datfile = DatFile::parse_compressed(&std::fs::read("empires2_x2_p1.dat")?)?;
+    let mut datfile = DatFile::from_reader(File::open("empires2_x2_p1.dat")?)?;
     datfile.tech_tree[22].attribute_cost.0.amount = 69;
-    std::fs::write("modded.dat", datfile.pack()?)?;
+    datfile.to_writer(File::create("modded.dat")?)?;
     Ok(())
 }
 ```
 
-The `serde` feature makes all types serializable, for example to JSON.
+Use `parse_compressed` and `pack` for files that are already in memory. The `serde` feature makes all types serializable, for example to JSON.
 
 ### Python
 

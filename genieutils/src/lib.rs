@@ -70,6 +70,45 @@ mod tests {
     }
 
     #[test]
+    fn reader_and_writer_roundtrip() {
+        let data = std::fs::read("test/empires2_x2_p1.dat").unwrap();
+        let inflated = DatFile::decompress(&data).unwrap();
+
+        let datfile = DatFile::from_reader(data.as_slice()).unwrap();
+        let mut written = Vec::new();
+        datfile.to_writer(&mut written).unwrap();
+
+        assert!(datfile.serialize().unwrap() == inflated);
+        assert!(DatFile::decompress(&written).unwrap() == inflated);
+
+        let mut too_small = [0; 1000];
+        assert!(datfile.to_writer(too_small.as_mut_slice()).is_err());
+    }
+
+    #[test]
+    fn reader_reports_the_same_errors_as_parse() {
+        use flate2::{write::DeflateEncoder, Compression};
+        use std::io::Write;
+
+        let data = std::fs::read("test/empires2_x2_p1.dat").unwrap();
+        let inflated = DatFile::decompress(&data).unwrap();
+        let cut_off = &inflated[..inflated.len() / 2];
+        let mut damaged = cut_off.to_vec();
+        damaged[20_000_000..20_000_400].fill(0xff);
+
+        for contents in [cut_off, damaged.as_slice(), b"VER 9.9\0"] {
+            let mut encoder = DeflateEncoder::new(Vec::new(), Compression::fast());
+            encoder.write_all(contents).unwrap();
+            let deflated = encoder.finish().unwrap();
+
+            let expected = DatFile::parse(contents).err().unwrap();
+            let err = DatFile::from_reader(deflated.as_slice()).err().unwrap();
+            assert_eq!(err.to_string(), expected.to_string());
+            assert_eq!(err.is_eof(), expected.is_eof());
+        }
+    }
+
+    #[test]
     fn unit_hotkey_must_match_the_version() {
         use binrw::BinWrite;
 

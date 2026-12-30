@@ -1,13 +1,13 @@
-use std::io::Read;
-
+use binrw::error::{Backtrace, BacktraceFrame};
 use binrw::helpers::args_iter_with;
-use binrw::{binrw, BinResult};
+use binrw::io::NoSeek;
+use binrw::{binrw, BinResult, Error};
 use binrw::{BinRead, BinWrite};
 use flate2::read::DeflateDecoder;
 use flate2::write::DeflateEncoder;
 use flate2::Compression;
 use std::io::prelude::*;
-use std::io::Cursor;
+use std::io::{BufReader, BufWriter, Cursor};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -140,7 +140,46 @@ pub struct DatFile {
     pub tech_tree_help: TribeTechTree,
 }
 
+/// When parsing fails, binrw rewinds the reader. If that fails too, it reports that error and
+/// moves the original one into the backtrace, once for every rewind. This restores it.
+fn original_error(err: Error) -> Error {
+    let Error::Backtrace(mut backtrace) = err else {
+        return err;
+    };
+    let is_error =
+        |frame: &BacktraceFrame| matches!(frame, BacktraceFrame::Custom(err) if err.is::<Error>());
+    if let Some(index) = backtrace.frames.iter().rposition(is_error) {
+        let context = backtrace.frames.split_off(index + 1);
+        if let Some(BacktraceFrame::Custom(err)) = backtrace.frames.pop() {
+            if let Ok(err) = err.downcast::<Error>() {
+                return Error::Backtrace(Backtrace::new(*err, context));
+            }
+        }
+    }
+    Error::Backtrace(backtrace)
+}
+
 impl DatFile {
+    /// Reads a compressed dat file, without keeping all of its contents in memory like
+    /// [`DatFile::parse_compressed`]
+    pub fn from_reader(reader: impl Read) -> BinResult<Self> {
+        let inflated = BufReader::new(DeflateDecoder::new(reader));
+        Self::read(&mut NoSeek::new(inflated)).map_err(original_error)
+    }
+
+    /// Writes a compressed dat file
+    pub fn to_writer(&self, writer: impl Write) -> BinResult<()> {
+        let deflated = DeflateEncoder::new(writer, Compression::default());
+        let mut buffered = NoSeek::new(BufWriter::new(deflated));
+        self.write(&mut buffered)?;
+        let deflated = buffered
+            .into_inner()
+            .into_inner()
+            .map_err(|err| err.into_error())?;
+        deflated.finish()?.flush()?;
+        Ok(())
+    }
+
     pub fn parse_compressed(data: &[u8]) -> BinResult<Self> {
         let deflated = Self::decompress(data)?;
         let mut stream = Cursor::new(deflated);
