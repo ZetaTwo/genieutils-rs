@@ -8,11 +8,11 @@ use serde::{Deserialize, Serialize};
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct EffectCommand {
-    pub effect_type: u8,
-    pub a: i16,
-    pub b: i16,
-    pub c: i16,
-    pub d: f32,
+    pub command: u8,
+    pub change_num1: i16,
+    pub change_num2: i16,
+    pub change_num3: i16,
+    pub change_amount: f32,
 }
 
 #[binrw]
@@ -21,11 +21,11 @@ pub struct Effect {
     pub name: DebugString,
 
     #[br(temp)]
-    #[bw(try_calc = effect_commands.len().try_into())]
-    effect_command_count: i16,
+    #[bw(try_calc = effect_list.len().try_into())]
+    effect_list_size: i16,
 
-    #[br(count = effect_command_count)]
-    pub effect_commands: Vec<EffectCommand>,
+    #[br(count = effect_list_size)]
+    pub effect_list: Vec<EffectCommand>,
 }
 
 #[cfg(feature = "pyo3")]
@@ -39,21 +39,21 @@ mod python {
     #[pyclass(name = "EffectCommand", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyEffectCommand {
-        pub effect_type: u8,
-        pub a: i16,
-        pub b: i16,
-        pub c: i16,
-        pub d: f32,
+        pub command: u8,
+        pub change_num1: i16,
+        pub change_num2: i16,
+        pub change_num3: i16,
+        pub change_amount: f32,
     }
 
     impl_from_python!(
         EffectCommand,
         PyEffectCommand {
-            effect_type,
-            a,
-            b,
-            c,
-            d
+            command,
+            change_num1,
+            change_num2,
+            change_num3,
+            change_amount
         }
     );
 
@@ -64,11 +64,11 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyEffectCommand {
-                effect_type: self.effect_type,
-                a: self.a,
-                b: self.b,
-                c: self.c,
-                d: self.d,
+                command: self.command,
+                change_num1: self.change_num1,
+                change_num2: self.change_num2,
+                change_num3: self.change_num3,
+                change_amount: self.change_amount,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -78,16 +78,10 @@ mod python {
     #[pyo3(get_all, set_all)]
     pub struct PyEffect {
         name: Py<PyString>,
-        effect_commands: Py<PyList>,
+        effect_list: Py<PyList>,
     }
 
-    impl_from_python!(
-        Effect,
-        PyEffect {
-            name,
-            effect_commands
-        }
-    );
+    impl_from_python!(Effect, PyEffect { name, effect_list });
 
     impl<'py> IntoPyObject<'py> for Effect {
         type Target = PyEffect;
@@ -97,11 +91,7 @@ mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyEffect {
                 name: self.name.into_pyobject(py)?.unbind(),
-                effect_commands: self
-                    .effect_commands
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
+                effect_list: self.effect_list.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

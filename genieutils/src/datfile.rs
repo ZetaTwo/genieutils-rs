@@ -28,44 +28,44 @@ use crate::versions::Version;
 #[binrw]
 #[brw(little)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-#[bw(assert(float_ptr_terrain_tables.len() == terrain_pass_graphic_pointers.len() && terrain_pass_graphic_pointers.len() == terrain_restrictions.len(), "terrain_tables lists lengths unmatched: {} != {} != {}", float_ptr_terrain_tables.len(), terrain_pass_graphic_pointers.len(), terrain_restrictions.len()))]
+#[bw(assert(float_ptr_terrain_tables.len() == extra_terrain_info_pointers.len() && extra_terrain_info_pointers.len() == terrains.len(), "terrain_tables lists lengths unmatched: {} != {} != {}", float_ptr_terrain_tables.len(), extra_terrain_info_pointers.len(), terrains.len()))]
 /// A dat file containing various data objects for the Genie engine
 pub struct DatFile {
     pub version: Version,
 
     #[br(temp)]
     #[bw(try_calc = float_ptr_terrain_tables.len().try_into())]
-    pub terrain_restrictions_size: i16,
+    pub terrains_size: i16,
 
     #[br(temp)]
     #[br(try_map = |x: i16| x.try_into())]
     // TODO: is this truly correct?
     #[bw(calc = {
-        terrain_restrictions
+        terrains
           .first()
           .map(|restriction: &TerrainRestriction| restriction.passable_buildable_dmg_multiplier.len())
           .unwrap_or(0)
     })]
     #[bw(try_map = |x: usize| TryInto::<i16>::try_into(x))]
-    pub terrains_used_1: usize,
+    pub terrain_size: usize,
 
-    #[br(count = terrain_restrictions_size)]
+    #[br(count = terrains_size)]
     pub float_ptr_terrain_tables: Vec<u32>,
 
-    #[br(count = terrain_restrictions_size)]
-    pub terrain_pass_graphic_pointers: Vec<u32>,
+    #[br(count = terrains_size)]
+    pub extra_terrain_info_pointers: Vec<u32>,
 
     #[br(
-        count = terrain_restrictions_size,
-        args { inner: (terrains_used_1,)  }
+        count = terrains_size,
+        args { inner: (terrain_size,)  }
     )]
-    pub terrain_restrictions: Vec<TerrainRestriction>,
+    pub terrains: Vec<TerrainRestriction>,
 
     #[br(temp)]
-    #[bw(try_calc = player_colours.len().try_into())]
-    player_colours_size: i16,
-    #[br(count = player_colours_size)]
-    pub player_colours: Vec<PlayerColour>,
+    #[bw(try_calc = color_tables.len().try_into())]
+    color_tables_size: i16,
+    #[br(count = color_tables_size)]
+    pub color_tables: Vec<PlayerColour>,
 
     #[br(temp)]
     #[bw(try_calc = sounds.len().try_into())]
@@ -75,12 +75,12 @@ pub struct DatFile {
     pub sounds: Vec<Sound>,
 
     #[br(temp)]
-    #[bw(try_calc = graphic_pointers.len().try_into())]
-    graphics_size: i16,
+    #[bw(try_calc = sprite_pointers.len().try_into())]
+    sprites_size: i16,
 
-    #[br(count = graphics_size)]
-    graphic_pointers: Vec<i32>,
-    #[br(parse_with = args_iter_with(&graphic_pointers,
+    #[br(count = sprites_size)]
+    sprite_pointers: Vec<i32>,
+    #[br(parse_with = args_iter_with(&sprite_pointers,
     |reader, endian, &pointer| {
         if pointer == 0 {
             Ok(None)
@@ -89,12 +89,12 @@ pub struct DatFile {
         }
     }
     ))]
-    pub graphics: Vec<Option<Graphic>>,
+    pub sprites: Vec<Option<Graphic>>,
 
     #[br(args(version))]
     #[bw(args(*version))]
-    pub terrain_block: TerrainBlock,
-    pub random_maps: RandomMaps,
+    pub map: TerrainBlock,
+    pub random_map: RandomMaps,
 
     #[br(temp)]
     #[bw(try_calc = effects.len().try_into())]
@@ -103,29 +103,29 @@ pub struct DatFile {
     pub effects: Vec<Effect>,
 
     #[br(temp)]
-    #[bw(try_calc = unit_headers.len().try_into())]
-    unit_headers_size: i32,
-    #[br(count = unit_headers_size, args { inner: (version,) })]
+    #[bw(try_calc = tasks.len().try_into())]
+    tasks_size: i32,
+    #[br(count = tasks_size, args { inner: (version,) })]
     #[bw(args(*version,))]
-    pub unit_headers: Vec<UnitHeaders>,
+    pub tasks: Vec<UnitHeaders>,
 
     #[br(temp)]
-    #[bw(try_calc = civs.len().try_into())]
-    civs_size: i16,
+    #[bw(try_calc = master_players.len().try_into())]
+    master_players_size: i16,
 
     #[br(
-        count = civs_size,
+        count = master_players_size,
         args { inner: (version,)  }
     )]
     #[bw(args (*version,))]
-    pub civs: Vec<Civ>,
+    pub master_players: Vec<Civ>,
 
     #[br(temp)]
-    #[bw(try_calc = techs.len().try_into())]
-    techs_size: i16,
-    #[br(count = techs_size, args { inner: (version,) })]
+    #[bw(try_calc = tech_tree.len().try_into())]
+    tech_tree_size: i16,
+    #[br(count = tech_tree_size, args { inner: (version,) })]
     #[bw(args(*version,))]
-    pub techs: Vec<Tech>,
+    pub tech_tree: Vec<Tech>,
 
     pub time_slice: u32,
     pub unit_kill_rate: u32,
@@ -137,7 +137,7 @@ pub struct DatFile {
 
     #[br(args(version))]
     #[bw(args(*version))]
-    pub tech_tree: TechTree,
+    pub tech_tree_help: TechTree,
 }
 
 impl DatFile {
@@ -194,18 +194,18 @@ pub mod python {
     pub struct PyDatFile {
         pub version: Py<Version>,
         pub float_ptr_terrain_tables: Py<PyList>,
-        pub terrain_pass_graphic_pointers: Py<PyList>,
-        pub terrain_restrictions: Py<PyList>,
-        pub player_colours: Py<PyList>,
+        pub extra_terrain_info_pointers: Py<PyList>,
+        pub terrains: Py<PyList>,
+        pub color_tables: Py<PyList>,
         pub sounds: Py<PyList>,
-        pub graphic_pointers: Py<PyList>,
-        pub graphics: Py<PyList>,
-        pub terrain_block: Py<PyTerrainBlock>,
-        pub random_maps: Py<PyRandomMaps>,
+        pub sprite_pointers: Py<PyList>,
+        pub sprites: Py<PyList>,
+        pub map: Py<PyTerrainBlock>,
+        pub random_map: Py<PyRandomMaps>,
         pub effects: Py<PyList>,
-        pub unit_headers: Py<PyList>,
-        pub civs: Py<PyList>,
-        pub techs: Py<PyList>,
+        pub tasks: Py<PyList>,
+        pub master_players: Py<PyList>,
+        pub tech_tree: Py<PyList>,
         pub time_slice: u32,
         pub unit_kill_rate: u32,
         pub unit_kill_total: u32,
@@ -213,7 +213,7 @@ pub mod python {
         pub unit_hit_point_total: u32,
         pub razing_kill_rate: u32,
         pub razing_kill_total: u32,
-        pub tech_tree: Py<PyTechTree>,
+        pub tech_tree_help: Py<PyTechTree>,
     }
 
     impl_from_python!(
@@ -221,18 +221,18 @@ pub mod python {
         PyDatFile {
             version,
             float_ptr_terrain_tables,
-            terrain_pass_graphic_pointers,
-            terrain_restrictions,
-            player_colours,
+            extra_terrain_info_pointers,
+            terrains,
+            color_tables,
             sounds,
-            graphic_pointers,
-            graphics,
-            terrain_block,
-            random_maps,
+            sprite_pointers,
+            sprites,
+            map,
+            random_map,
             effects,
-            unit_headers,
-            civs,
-            techs,
+            tasks,
+            master_players,
+            tech_tree,
             time_slice,
             unit_kill_rate,
             unit_kill_total,
@@ -240,7 +240,7 @@ pub mod python {
             unit_hit_point_total,
             razing_kill_rate,
             razing_kill_total,
-            tech_tree
+            tech_tree_help
         }
     );
 
@@ -263,30 +263,26 @@ pub mod python {
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),
-                terrain_pass_graphic_pointers: self
-                    .terrain_pass_graphic_pointers
+                extra_terrain_info_pointers: self
+                    .extra_terrain_info_pointers
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),
-                terrain_restrictions: self
-                    .terrain_restrictions
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                player_colours: self.player_colours.into_pyobject(py)?.cast_into()?.unbind(),
+                terrains: self.terrains.into_pyobject(py)?.cast_into()?.unbind(),
+                color_tables: self.color_tables.into_pyobject(py)?.cast_into()?.unbind(),
                 sounds: self.sounds.into_pyobject(py)?.cast_into()?.unbind(),
-                graphic_pointers: self
-                    .graphic_pointers
+                sprite_pointers: self
+                    .sprite_pointers
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),
-                graphics: self.graphics.into_pyobject(py)?.cast_into()?.unbind(),
-                terrain_block: self.terrain_block.into_pyobject(py)?.unbind(),
-                random_maps: self.random_maps.into_pyobject(py)?.unbind(),
+                sprites: self.sprites.into_pyobject(py)?.cast_into()?.unbind(),
+                map: self.map.into_pyobject(py)?.unbind(),
+                random_map: self.random_map.into_pyobject(py)?.unbind(),
                 effects: self.effects.into_pyobject(py)?.cast_into()?.unbind(),
-                unit_headers: self.unit_headers.into_pyobject(py)?.cast_into()?.unbind(),
-                civs: self.civs.into_pyobject(py)?.cast_into()?.unbind(),
-                techs: self.techs.into_pyobject(py)?.cast_into()?.unbind(),
+                tasks: self.tasks.into_pyobject(py)?.cast_into()?.unbind(),
+                master_players: self.master_players.into_pyobject(py)?.cast_into()?.unbind(),
+                tech_tree: self.tech_tree.into_pyobject(py)?.cast_into()?.unbind(),
                 time_slice: self.time_slice,
                 unit_kill_rate: self.unit_kill_rate,
                 unit_kill_total: self.unit_kill_total,
@@ -294,7 +290,7 @@ pub mod python {
                 unit_hit_point_total: self.unit_hit_point_total,
                 razing_kill_rate: self.razing_kill_rate,
                 razing_kill_total: self.razing_kill_total,
-                tech_tree: self.tech_tree.into_pyobject(py)?.unbind(),
+                tech_tree_help: self.tech_tree_help.into_pyobject(py)?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

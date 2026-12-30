@@ -6,39 +6,39 @@ use serde::{Deserialize, Serialize};
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MapUnit {
-    pub unit: i32,
-    pub host_terrain: i32,
-    pub group_placing: u8,
+    pub obj_id: i32,
+    pub terrain: i32,
+    pub group_flag: u8,
     pub scale_flag: u8,
     pub padding_1: i16,
-    pub objects_per_group: i32,
-    pub fluctuation: i32,
-    pub groups_per_player: i32,
-    pub group_arena: i32,
+    pub object_number_per_group: i32,
+    pub object_number_varience: i32,
+    pub number_of_groups: i32,
+    pub group_area: i32,
     pub player_id: i32,
-    pub set_place_for_all_players: i32,
-    pub min_distance_to_players: i32,
-    pub max_distance_to_players: i32,
+    pub land_id: i32,
+    pub land_inner_radius: i32,
+    pub land_outer_radius: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MapTerrain {
-    pub proportion: i32,
-    pub terrain: i32,
-    pub clump_count: i32,
-    pub edge_spacing: i32,
-    pub placement_terrain: i32,
-    pub clumpiness: i32,
+    pub terrain_percent: i32,
+    pub terrain_type: i32,
+    pub clumps: i32,
+    pub spacing: i32,
+    pub base_terrain_type: i32,
+    pub clumpiness_factor: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MapLand {
     pub land_id: i32,
-    pub terrain: u32,
-    pub land_spacing: i32,
-    pub base_size: i32,
+    pub terrain_type: u32,
+    pub land_avoidance_tiles: i32,
+    pub base_square_radius: i32,
     pub zone: u8,
     pub placement_type: u8,
 
@@ -46,72 +46,72 @@ pub struct MapLand {
     #[bw(calc = 0)]
     padding_1: i16,
 
-    pub base_x: i32,
-    pub base_y: i32,
-    pub land_proportion: u8,
+    pub x: i32,
+    pub y: i32,
+    pub amount_of_land_used_percent: u8,
     pub by_player_flag: u8,
 
     #[br(ignore)]
     #[bw(calc = 0)]
     padding_2: i16,
 
-    pub start_area_radius: i32,
-    pub terrain_edge_fade: i32,
-    pub clumpiness: i32,
+    pub radius: i32,
+    pub fade: i32,
+    pub clumpiness_factor: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MapElevation {
-    pub proportion: i32,
-    pub terrain: i32,
-    pub clump_count: i32,
-    pub base_terrain: i32,
-    pub base_elevation: i32,
-    pub tile_spacing: i32,
+    pub elevation_percent: i32,
+    pub elevation: i32,
+    pub clumps: i32,
+    pub spacing: i32,
+    pub base_terrain_type: i32,
+    pub base_elevation_type: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct MapInfo {
     pub map_id: i32,
-    pub border_south_west: i32,
-    pub border_north_west: i32,
-    pub border_north_east: i32,
-    pub border_south_east: i32,
-    pub border_usage: i32,
-    pub water_shape: i32,
+    pub map_edge_buffer1: i32,
+    pub map_edge_buffer2: i32,
+    pub map_edge_buffer3: i32,
+    pub map_edge_buffer4: i32,
+    pub map_edge_fade: i32,
+    pub land_placement_edge: i32,
     pub base_terrain: i32,
-    pub land_coverage: i32,
-    pub unused_id: i32,
+    pub grown_land_percent: i32,
+    pub id: i32,
 
     #[br(temp)]
-    #[bw(try_calc = map_lands.len().try_into())]
-    map_lands_size: u32,
-    map_lands_ptr: i32,
-    #[br(count = map_lands_size)]
-    pub map_lands: Vec<MapLand>,
+    #[bw(try_calc = land.len().try_into())]
+    land_size: u32,
+    land_ptr: i32,
+    #[br(count = land_size)]
+    pub land: Vec<MapLand>,
 
     #[br(temp)]
-    #[bw(try_calc = map_terrains.len().try_into())]
-    map_terrains_size: u32,
-    map_terrains_ptr: i32,
-    #[br(count = map_terrains_size)]
-    pub map_terrains: Vec<MapTerrain>,
+    #[bw(try_calc = terrain.len().try_into())]
+    terrain_size: u32,
+    terrain_ptr: i32,
+    #[br(count = terrain_size)]
+    pub terrain: Vec<MapTerrain>,
 
     #[br(temp)]
-    #[bw(try_calc = map_units.len().try_into())]
-    map_units_size: u32,
-    map_units_ptr: i32,
-    #[br(count = map_units_size)]
-    pub map_units: Vec<MapUnit>,
+    #[bw(try_calc = objects.len().try_into())]
+    objects_size: u32,
+    objects_ptr: i32,
+    #[br(count = objects_size)]
+    pub objects: Vec<MapUnit>,
 
     #[br(temp)]
-    #[bw(try_calc = map_elevations.len().try_into())]
-    map_elevations_size: u32,
-    map_elevations_ptr: i32,
-    #[br(count = map_elevations_size)]
-    pub map_elevations: Vec<MapElevation>,
+    #[bw(try_calc = elevation.len().try_into())]
+    elevation_size: u32,
+    elevation_ptr: i32,
+    #[br(count = elevation_size)]
+    pub elevation: Vec<MapElevation>,
 }
 
 #[binrw]
@@ -143,37 +143,37 @@ pub mod python {
     #[pyclass(name = "MapUnit", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyMapUnit {
-        unit: i32,
-        host_terrain: i32,
-        group_placing: u8,
+        obj_id: i32,
+        terrain: i32,
+        group_flag: u8,
         scale_flag: u8,
         padding_1: i16,
-        objects_per_group: i32,
-        fluctuation: i32,
-        groups_per_player: i32,
-        group_arena: i32,
+        object_number_per_group: i32,
+        object_number_varience: i32,
+        number_of_groups: i32,
+        group_area: i32,
         player_id: i32,
-        set_place_for_all_players: i32,
-        min_distance_to_players: i32,
-        max_distance_to_players: i32,
+        land_id: i32,
+        land_inner_radius: i32,
+        land_outer_radius: i32,
     }
 
     impl_from_python!(
         MapUnit,
         PyMapUnit {
-            unit,
-            host_terrain,
-            group_placing,
+            obj_id,
+            terrain,
+            group_flag,
             scale_flag,
             padding_1,
-            objects_per_group,
-            fluctuation,
-            groups_per_player,
-            group_arena,
+            object_number_per_group,
+            object_number_varience,
+            number_of_groups,
+            group_area,
             player_id,
-            set_place_for_all_players,
-            min_distance_to_players,
-            max_distance_to_players
+            land_id,
+            land_inner_radius,
+            land_outer_radius
         }
     );
     impl<'py> IntoPyObject<'py> for MapUnit {
@@ -183,19 +183,19 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyMapUnit {
-                unit: self.unit,
-                host_terrain: self.host_terrain,
-                group_placing: self.group_placing,
+                obj_id: self.obj_id,
+                terrain: self.terrain,
+                group_flag: self.group_flag,
                 scale_flag: self.scale_flag,
                 padding_1: self.padding_1,
-                objects_per_group: self.objects_per_group,
-                fluctuation: self.fluctuation,
-                groups_per_player: self.groups_per_player,
-                group_arena: self.group_arena,
+                object_number_per_group: self.object_number_per_group,
+                object_number_varience: self.object_number_varience,
+                number_of_groups: self.number_of_groups,
+                group_area: self.group_area,
                 player_id: self.player_id,
-                set_place_for_all_players: self.set_place_for_all_players,
-                min_distance_to_players: self.min_distance_to_players,
-                max_distance_to_players: self.max_distance_to_players,
+                land_id: self.land_id,
+                land_inner_radius: self.land_inner_radius,
+                land_outer_radius: self.land_outer_radius,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -205,23 +205,23 @@ pub mod python {
     #[pyclass(name = "MapTerrain", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyMapTerrain {
-        proportion: i32,
-        terrain: i32,
-        clump_count: i32,
-        edge_spacing: i32,
-        placement_terrain: i32,
-        clumpiness: i32,
+        terrain_percent: i32,
+        terrain_type: i32,
+        clumps: i32,
+        spacing: i32,
+        base_terrain_type: i32,
+        clumpiness_factor: i32,
     }
 
     impl_from_python!(
         MapTerrain,
         PyMapTerrain {
-            proportion,
-            terrain,
-            clump_count,
-            edge_spacing,
-            placement_terrain,
-            clumpiness
+            terrain_percent,
+            terrain_type,
+            clumps,
+            spacing,
+            base_terrain_type,
+            clumpiness_factor
         }
     );
 
@@ -232,12 +232,12 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyMapTerrain {
-                proportion: self.proportion,
-                terrain: self.terrain,
-                clump_count: self.clump_count,
-                edge_spacing: self.edge_spacing,
-                placement_terrain: self.placement_terrain,
-                clumpiness: self.clumpiness,
+                terrain_percent: self.terrain_percent,
+                terrain_type: self.terrain_type,
+                clumps: self.clumps,
+                spacing: self.spacing,
+                base_terrain_type: self.base_terrain_type,
+                clumpiness_factor: self.clumpiness_factor,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -248,36 +248,36 @@ pub mod python {
     #[pyo3(get_all, set_all)]
     pub struct PyMapLand {
         land_id: i32,
-        terrain: u32,
-        land_spacing: i32,
-        base_size: i32,
+        terrain_type: u32,
+        land_avoidance_tiles: i32,
+        base_square_radius: i32,
         zone: u8,
         placement_type: u8,
-        base_x: i32,
-        base_y: i32,
-        land_proportion: u8,
+        x: i32,
+        y: i32,
+        amount_of_land_used_percent: u8,
         by_player_flag: u8,
-        start_area_radius: i32,
-        terrain_edge_fade: i32,
-        clumpiness: i32,
+        radius: i32,
+        fade: i32,
+        clumpiness_factor: i32,
     }
 
     impl_from_python!(
         MapLand,
         PyMapLand {
             land_id,
-            terrain,
-            land_spacing,
-            base_size,
+            terrain_type,
+            land_avoidance_tiles,
+            base_square_radius,
             zone,
             placement_type,
-            base_x,
-            base_y,
-            land_proportion,
+            x,
+            y,
+            amount_of_land_used_percent,
             by_player_flag,
-            start_area_radius,
-            terrain_edge_fade,
-            clumpiness
+            radius,
+            fade,
+            clumpiness_factor
         }
     );
 
@@ -289,18 +289,18 @@ pub mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyMapLand {
                 land_id: self.land_id,
-                terrain: self.terrain,
-                land_spacing: self.land_spacing,
-                base_size: self.base_size,
+                terrain_type: self.terrain_type,
+                land_avoidance_tiles: self.land_avoidance_tiles,
+                base_square_radius: self.base_square_radius,
                 zone: self.zone,
                 placement_type: self.placement_type,
-                base_x: self.base_x,
-                base_y: self.base_y,
-                land_proportion: self.land_proportion,
+                x: self.x,
+                y: self.y,
+                amount_of_land_used_percent: self.amount_of_land_used_percent,
                 by_player_flag: self.by_player_flag,
-                start_area_radius: self.start_area_radius,
-                terrain_edge_fade: self.terrain_edge_fade,
-                clumpiness: self.clumpiness,
+                radius: self.radius,
+                fade: self.fade,
+                clumpiness_factor: self.clumpiness_factor,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -310,23 +310,23 @@ pub mod python {
     #[pyclass(name = "MapElevation", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyMapElevation {
-        proportion: i32,
-        terrain: i32,
-        clump_count: i32,
-        base_terrain: i32,
-        base_elevation: i32,
-        tile_spacing: i32,
+        elevation_percent: i32,
+        elevation: i32,
+        clumps: i32,
+        spacing: i32,
+        base_terrain_type: i32,
+        base_elevation_type: i32,
     }
 
     impl_from_python!(
         MapElevation,
         PyMapElevation {
-            proportion,
-            terrain,
-            clump_count,
-            base_terrain,
-            base_elevation,
-            tile_spacing
+            elevation_percent,
+            elevation,
+            clumps,
+            spacing,
+            base_terrain_type,
+            base_elevation_type
         }
     );
 
@@ -337,12 +337,12 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyMapElevation {
-                proportion: self.proportion,
-                terrain: self.terrain,
-                clump_count: self.clump_count,
-                base_terrain: self.base_terrain,
-                base_elevation: self.base_elevation,
-                tile_spacing: self.tile_spacing,
+                elevation_percent: self.elevation_percent,
+                elevation: self.elevation,
+                clumps: self.clumps,
+                spacing: self.spacing,
+                base_terrain_type: self.base_terrain_type,
+                base_elevation_type: self.base_elevation_type,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -353,50 +353,50 @@ pub mod python {
     #[pyo3(get_all, set_all)]
     pub struct PyMapInfo {
         map_id: i32,
-        border_south_west: i32,
-        border_north_west: i32,
-        border_north_east: i32,
-        border_south_east: i32,
-        border_usage: i32,
-        water_shape: i32,
+        map_edge_buffer1: i32,
+        map_edge_buffer2: i32,
+        map_edge_buffer3: i32,
+        map_edge_buffer4: i32,
+        map_edge_fade: i32,
+        land_placement_edge: i32,
         base_terrain: i32,
-        land_coverage: i32,
-        unused_id: i32,
+        grown_land_percent: i32,
+        id: i32,
 
-        map_lands_ptr: i32,
-        map_lands: Py<PyList>,
+        land_ptr: i32,
+        land: Py<PyList>,
 
-        map_terrains_ptr: i32,
-        map_terrains: Py<PyList>,
+        terrain_ptr: i32,
+        terrain: Py<PyList>,
 
-        map_units_ptr: i32,
-        map_units: Py<PyList>,
+        objects_ptr: i32,
+        objects: Py<PyList>,
 
-        map_elevations_ptr: i32,
-        map_elevations: Py<PyList>,
+        elevation_ptr: i32,
+        elevation: Py<PyList>,
     }
 
     impl_from_python!(
         MapInfo,
         PyMapInfo {
             map_id,
-            border_south_west,
-            border_north_west,
-            border_north_east,
-            border_south_east,
-            border_usage,
-            water_shape,
+            map_edge_buffer1,
+            map_edge_buffer2,
+            map_edge_buffer3,
+            map_edge_buffer4,
+            map_edge_fade,
+            land_placement_edge,
             base_terrain,
-            land_coverage,
-            unused_id,
-            map_lands_ptr,
-            map_lands,
-            map_terrains_ptr,
-            map_terrains,
-            map_units_ptr,
-            map_units,
-            map_elevations_ptr,
-            map_elevations
+            grown_land_percent,
+            id,
+            land_ptr,
+            land,
+            terrain_ptr,
+            terrain,
+            objects_ptr,
+            objects,
+            elevation_ptr,
+            elevation
         }
     );
 
@@ -408,23 +408,23 @@ pub mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyMapInfo {
                 map_id: self.map_id,
-                border_north_west: self.border_north_west,
-                border_south_west: self.border_south_west,
-                border_north_east: self.border_north_east,
-                border_south_east: self.border_south_east,
-                border_usage: self.border_usage,
-                water_shape: self.water_shape,
+                map_edge_buffer2: self.map_edge_buffer2,
+                map_edge_buffer1: self.map_edge_buffer1,
+                map_edge_buffer3: self.map_edge_buffer3,
+                map_edge_buffer4: self.map_edge_buffer4,
+                map_edge_fade: self.map_edge_fade,
+                land_placement_edge: self.land_placement_edge,
                 base_terrain: self.base_terrain,
-                land_coverage: self.land_coverage,
-                unused_id: self.unused_id,
-                map_lands_ptr: self.map_lands_ptr,
-                map_lands: self.map_lands.into_pyobject(py)?.cast_into()?.unbind(),
-                map_terrains_ptr: self.map_terrains_ptr,
-                map_terrains: self.map_terrains.into_pyobject(py)?.cast_into()?.unbind(),
-                map_units_ptr: self.map_units_ptr,
-                map_units: self.map_units.into_pyobject(py)?.cast_into()?.unbind(),
-                map_elevations_ptr: self.map_elevations_ptr,
-                map_elevations: self.map_elevations.into_pyobject(py)?.cast_into()?.unbind(),
+                grown_land_percent: self.grown_land_percent,
+                id: self.id,
+                land_ptr: self.land_ptr,
+                land: self.land.into_pyobject(py)?.cast_into()?.unbind(),
+                terrain_ptr: self.terrain_ptr,
+                terrain: self.terrain.into_pyobject(py)?.cast_into()?.unbind(),
+                objects_ptr: self.objects_ptr,
+                objects: self.objects.into_pyobject(py)?.cast_into()?.unbind(),
+                elevation_ptr: self.elevation_ptr,
+                elevation: self.elevation.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

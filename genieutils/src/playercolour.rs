@@ -7,14 +7,14 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct PlayerColour {
     pub id: i32,
-    pub player_color_base: i32,
+    pub color_transform_base: i32,
     pub unit_outline_color: i32,
-    pub unit_selection_color_1: i32,
-    pub unit_selection_color_2: i32,
-    pub minimap_color: i32,
-    pub minimap_color_2: i32,
-    pub minimap_color_3: i32,
-    pub statistics_text: i32,
+    pub selection_color1: i32,
+    pub selection_color2: i32,
+    pub mini_map_color1: i32,
+    pub mini_map_color2: i32,
+    pub mini_map_color3: i32,
+    pub reference_id: i32,
 }
 
 #[cfg(feature = "pyo3")]
@@ -27,28 +27,28 @@ mod python {
     #[pyo3(get_all, set_all)]
     pub struct PyPlayerColour {
         pub id: i32,
-        pub player_color_base: i32,
+        pub color_transform_base: i32,
         pub unit_outline_color: i32,
-        pub unit_selection_color_1: i32,
-        pub unit_selection_color_2: i32,
-        pub minimap_color: i32,
-        pub minimap_color_2: i32,
-        pub minimap_color_3: i32,
-        pub statistics_text: i32,
+        pub selection_color1: i32,
+        pub selection_color2: i32,
+        pub mini_map_color1: i32,
+        pub mini_map_color2: i32,
+        pub mini_map_color3: i32,
+        pub reference_id: i32,
     }
 
     impl_from_python!(
         PlayerColour,
         PyPlayerColour {
             id,
-            player_color_base,
+            color_transform_base,
             unit_outline_color,
-            unit_selection_color_1,
-            unit_selection_color_2,
-            minimap_color,
-            minimap_color_2,
-            minimap_color_3,
-            statistics_text
+            selection_color1,
+            selection_color2,
+            mini_map_color1,
+            mini_map_color2,
+            mini_map_color3,
+            reference_id
         }
     );
 
@@ -60,14 +60,14 @@ mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyPlayerColour {
                 id: self.id,
-                player_color_base: self.player_color_base,
+                color_transform_base: self.color_transform_base,
                 unit_outline_color: self.unit_outline_color,
-                unit_selection_color_1: self.unit_selection_color_1,
-                unit_selection_color_2: self.unit_selection_color_2,
-                minimap_color: self.minimap_color,
-                minimap_color_2: self.minimap_color_2,
-                minimap_color_3: self.minimap_color_3,
-                statistics_text: self.statistics_text,
+                selection_color1: self.selection_color1,
+                selection_color2: self.selection_color2,
+                mini_map_color1: self.mini_map_color1,
+                mini_map_color2: self.mini_map_color2,
+                mini_map_color3: self.mini_map_color3,
+                reference_id: self.reference_id,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

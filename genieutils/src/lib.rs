@@ -67,16 +67,16 @@ mod tests {
     }
 
     #[test]
-    fn unit_hot_key_must_match_the_version() {
+    fn unit_hotkey_must_match_the_version() {
         use binrw::BinWrite;
 
         let data: Vec<u8> = std::fs::read("test/empires2_x2_p1.dat").unwrap();
         let datfile = DatFile::parse_compressed(&data).unwrap();
         let version = datfile.version;
         let mut unit = datfile
-            .civs
+            .master_players
             .into_iter()
-            .flat_map(|civ| civ.units)
+            .flat_map(|civ| civ.master_objects)
             .flatten()
             .next()
             .unwrap();
@@ -84,7 +84,7 @@ mod tests {
             |unit: &Unit| unit.write_le_args(&mut std::io::Cursor::new(Vec::new()), (version,));
         assert!(write(&unit).is_ok());
 
-        unit.hot_key = match unit.hot_key {
+        unit.hotkey_id = match unit.hotkey_id {
             Some(_) => None,
             None => Some(16_000),
         };

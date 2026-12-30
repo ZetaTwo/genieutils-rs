@@ -23,7 +23,7 @@ use genieutils::DatFile;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut datfile = DatFile::parse_compressed(&std::fs::read("empires2_x2_p1.dat")?)?;
-    datfile.techs[22].resource_costs.0.amount = 69;
+    datfile.tech_tree[22].attribute_cost.0.amount = 69;
     std::fs::write("modded.dat", datfile.pack()?)?;
     Ok(())
 }
@@ -45,7 +45,7 @@ from pathlib import Path
 from genieutils_rs import DatFile
 
 datfile = DatFile.parse_compressed(Path("empires2_x2_p1.dat").read_bytes())
-datfile.techs[22].resource_costs[0].amount = 69
+datfile.tech_tree[22].attribute_cost[0].amount = 69
 Path("modded.dat").write_bytes(datfile.pack())
 ```
 
@@ -80,7 +80,7 @@ The version is read from the file, and a file is saved in the version it was rea
 Versions marked "–" were never in a public build. They follow the layouts of [Tapsa's genieutils](https://github.com/Tapsa/genieutils) and have only been tested with converted files.
 
 The types are the same for all versions. Fields that a version doesn't have get a default value, and changing one of them makes saving fail instead of losing the change.
-The exception is `Unit.hot_key`, which is `None` from 8.7 on.
+The exception is `Unit.hotkey_id`, which is `None` from 8.7 on.
 
 ## Development
 

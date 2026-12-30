@@ -18,31 +18,31 @@ pub struct ResourceStorage {
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct DamageGraphic {
-    pub graphic_id: i16,
+    pub sprite: i16,
     pub damage_percent: u8,
     /// The game writes `damage_percent` as 16 bits, so this holds a stray copy of `apply_mode`
     /// or 0. Unused, and only kept to save files unchanged.
     pub padding: u8,
-    pub apply_mode: u8,
+    pub flag: u8,
 }
 
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct DeadFish {
-    pub walking_graphic: i16,
-    pub running_graphic: i16,
-    pub rotation_speed: f32,
-    pub old_size_class: u8,
-    pub tracking_unit: i16,
-    pub tracking_unit_mode: u8,
-    pub tracking_unit_density: f32,
-    pub old_move_algorithm: u8,
+    pub move_sprite: i16,
+    pub run_sprite: i16,
+    pub turn_speed: f32,
+    pub size_class: u8,
+    pub obj_trail_id: i16,
+    pub obj_trail_options: u8,
+    pub obj_trail_spacing: f32,
+    pub move_algorithem: u8,
     pub turn_radius: f32,
     pub turn_radius_speed: f32,
-    pub max_yaw_per_second_moving: f32,
+    pub maximum_yaw_per_second_moving: f32,
     pub stationary_yaw_revolution_time: f32,
-    pub max_yaw_per_second_stationary: f32,
+    pub maximum_yaw_per_second_stationary: f32,
 
     /// Stored since 7.1, 1.0 before that
     #[br(if(version >= Version::Ver71, 1.0))]
@@ -62,26 +62,27 @@ fn fixed_drop_sites(version: Version) -> i16 {
 #[binrw]
 #[br(import(version: Version))]
 #[bw(import(version: Version))]
-#[bw(assert(version >= Version::Ver78 || drop_sites.len() == fixed_drop_sites(version) as usize, "version {} stores exactly {} drop sites per unit, got {}", version, fixed_drop_sites(version), drop_sites.len()))]
+#[bw(assert(version >= Version::Ver78 || drop_site.len() == fixed_drop_sites(version) as usize, "version {} stores exactly {} drop sites per unit, got {}", version, fixed_drop_sites(version), drop_site.len()))]
 #[bw(assert(version >= Version::Ver72 || tasks.is_empty(), "version {} does not store tasks per unit", version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Bird {
-    pub default_task_id: i16,
+    pub default_task: i16,
     pub search_radius: f32,
     pub work_rate: f32,
 
     #[br(temp)]
     #[br(if(version >= Version::Ver78, fixed_drop_sites(version)))]
     #[bw(if(version >= Version::Ver78))]
-    #[bw(try_calc = drop_sites.len().try_into())]
-    drop_sites_size: i16,
+    #[bw(try_calc = drop_site.len().try_into())]
+    drop_site_size: i16,
 
     /// Exactly 2 entries before 7.2 and 3 before 7.8
-    #[br(count = drop_sites_size)]
-    pub drop_sites: Vec<i16>,
+    #[br(count = drop_site_size)]
+    /// Originally `drop_site`, `backup_drop_site`
+    pub drop_site: Vec<i16>,
 
-    pub task_swap_group: u8,
-    pub attack_sound: i16,
+    pub task_by_group: u8,
+    pub command_sound: i16,
     pub move_sound: i16,
     pub wwise_attack_sound_id: i32,
     pub wwise_move_sound_id: i32,
@@ -100,8 +101,9 @@ pub struct Bird {
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct AttackOrArmor {
-    pub attribute_class: i16,
-    pub amount: i16,
+    /// Originally `type`
+    pub armor_weapon_type: i16,
+    pub value: i16,
 }
 
 #[binrw]
@@ -111,18 +113,18 @@ pub struct Type50 {
     pub base_armor: i16,
 
     #[br(temp)]
-    #[bw(try_calc = attacks.len().try_into())]
-    attack_count: i16,
+    #[bw(try_calc = weapon.len().try_into())]
+    weapon_count: i16,
 
-    #[br(count = attack_count)]
-    pub attacks: Vec<AttackOrArmor>,
+    #[br(count = weapon_count)]
+    pub weapon: Vec<AttackOrArmor>,
 
     #[br(temp)]
-    #[bw(try_calc = armours.len().try_into())]
-    armour_count: i16,
+    #[bw(try_calc = armor.len().try_into())]
+    armor_count: i16,
 
-    #[br(count = armour_count)]
-    pub armours: Vec<AttackOrArmor>,
+    #[br(count = armor_count)]
+    pub armor: Vec<AttackOrArmor>,
 
     pub defense_terrain_bonus: i16,
 
@@ -131,22 +133,23 @@ pub struct Type50 {
     #[bw(write_with = write_since, args(version, Version::Ver73, "bonus_damage_resistance", 0.0))]
     pub bonus_damage_resistance: f32,
 
-    pub max_range: f32,
-    pub blast_width: f32,
-    pub reload_time: f32,
-    pub projectile_unit_id: i16,
-    pub accuracy_percent: i16,
+    pub weapon_range: f32,
+    pub area_effect_range: f32,
+    pub speed_of_attack: f32,
+    pub missile_id: i16,
+    pub base_hit_chance: i16,
     pub break_off_combat: u8,
-    pub frame_delay: i16,
-    pub graphic_displacement: (f32, f32, f32),
-    pub blast_attack_level: u8,
-    pub min_range: f32,
-    pub accuracy_dispersion: f32,
-    pub attack_graphic: i16,
-    pub displayed_melee_armour: i16,
-    pub displayed_attack: i16,
-    pub displayed_range: f32,
-    pub displayed_reload_time: f32,
+    pub fire_missile_at_frame: i16,
+    /// Originally `weapon_offset_x`, `weapon_offset_y`, `weapon_offset_z`
+    pub weapon_offset: (f32, f32, f32),
+    pub area_effect_level: u8,
+    pub minimum_weapon_range: f32,
+    pub missed_missile_spread: f32,
+    pub fight_sprite: i16,
+    pub orig_armor: i16,
+    pub orig_weapon: i16,
+    pub orig_weapon_range: f32,
+    pub orig_speed_of_attack: f32,
 
     /// Stored since 7.7, 0.0 before that
     #[br(if(version >= Version::Ver77, 0.0))]
@@ -182,12 +185,12 @@ pub struct Type50 {
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Projectile {
-    pub projectile_type: u8,
-    pub smart_mode: u8,
-    pub hit_mode: u8,
-    pub vanish_mode: u8,
+    pub missile_type: u8,
+    pub targetting_type: u8,
+    pub missile_hit_info: u8,
+    pub missile_die_info: u8,
     pub area_effect_specials: u8,
-    pub projectile_arc: f32,
+    pub ballistics_ratio: f32,
 }
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -201,14 +204,14 @@ pub struct ResourceCost {
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct TrainLocation {
-    pub train_time: i16,
-    pub unit_id: i16,
-    pub button_id: u8,
+    pub build_pts_required: i16,
+    pub id_of_building_obj: i16,
+    pub button_location: u8,
 
-    /// Stored since 8.7, 16_000 before that, see [`Unit::hot_key`] for those versions
+    /// Stored since 8.7, 16_000 before that, see [`Unit::hotkey_id`] for those versions
     #[br(if(version >= Version::Ver87, 16_000))]
-    #[bw(write_with = write_since, args(version, Version::Ver87, "hot_key_id", 16_000))]
-    pub hot_key_id: i32,
+    #[bw(write_with = write_since, args(version, Version::Ver87, "hotkey_id", 16_000))]
+    pub hotkey_id: i32,
 }
 
 #[binrw]
@@ -216,7 +219,7 @@ pub struct TrainLocation {
 #[bw(assert(version >= Version::Ver86 || train_locations.len() == 1, "version {} stores exactly one train location per unit, got {}", version, train_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Creatable {
-    pub resource_costs: (ResourceCost, ResourceCost, ResourceCost),
+    pub build_inventory: (ResourceCost, ResourceCost, ResourceCost),
 
     #[br(temp, if(version >= Version::Ver86, 1))]
     #[bw(if(version >= Version::Ver86), try_calc = train_locations.len().try_into())]
@@ -229,9 +232,9 @@ pub struct Creatable {
 
     pub rear_attack_modifier: f32,
     pub flank_attack_modifier: f32,
-    pub creatable_type: u8,
-    pub hero_mode: u8,
-    pub garrison_graphic: i32,
+    pub tribe_unit_type: u8,
+    pub hero_flag: u8,
+    pub garrison_sprite: i32,
 
     /// Stored since 7.1, -1 before that
     #[br(if(version >= Version::Ver71, -1))]
@@ -328,19 +331,20 @@ pub struct Creatable {
     #[bw(write_with = write_since, args(version, Version::Ver76, "conversion_chance_mod", 0.0))]
     pub conversion_chance_mod: f32,
 
-    pub total_projectiles: f32,
-    pub max_total_projectiles: u8,
-    pub projectile_spawning_area: (f32, f32, f32),
-    pub secondary_projectile_unit: i32,
-    pub special_graphic: i32,
-    pub special_ability: u8,
-    pub displayed_pierce_armor: i16,
+    pub volley_fire_amount: f32,
+    pub max_attacks_in_volley: u8,
+    /// Originally `volley_x_spread`, `volley_y_spread`, `volley_start_spread_adjustment`
+    pub volley_spread: (f32, f32, f32),
+    pub volley_missile_id: i32,
+    pub special_attack_sprite_id: i32,
+    pub special_attack_flag: u8,
+    pub orig_pierce_armor: i16,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct BuildingAnnex {
-    pub unit_id: i16,
+    pub linked_id: i16,
     pub misplacement_x: f32,
     pub misplacement_y: f32,
 }
@@ -349,8 +353,8 @@ pub struct BuildingAnnex {
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Building {
-    pub construction_graphic_id: i16,
-    pub snow_graphic_id: i16,
+    pub construction_sprite: i16,
+    pub snow_sprite: i16,
 
     /// Stored since 7.1, -1 before that
     #[br(if(version >= Version::Ver71, -1))]
@@ -372,26 +376,26 @@ pub struct Building {
     #[bw(write_with = write_since, args(version, Version::Ver71, "research_completed_graphic", -1))]
     pub research_completed_graphic: i16,
 
-    pub adjacent_mode: u8,
-    pub graphics_angle: i16,
-    pub disappears_when_built: u8,
-    pub stack_unit_id: i16,
-    pub foundation_terrain_id: i16,
-    pub old_overlap_id: i16,
-    pub tech_id: i16,
+    pub building_connect_flag: u8,
+    pub building_facet: i16,
+    pub build_and_go_away: u8,
+    pub on_build_make_obj: i16,
+    pub on_build_make_tile: i16,
+    pub on_build_make_overlay: i16,
+    pub on_build_make_tech: i16,
     pub can_burn: u8,
     pub annexes: (BuildingAnnex, BuildingAnnex, BuildingAnnex, BuildingAnnex),
-    pub head_unit: i16,
-    pub transform_unit: i16,
-    pub transform_sound: i16,
+    pub construction_id: i16,
+    pub open_close_id: i16,
+    pub open_close_sound: i16,
     pub construction_sound: i16,
     pub wwise_transform_sound_id: i32,
     pub wwise_construction_sound_id: i32,
-    pub garrison_type: u8,
+    pub garrison_units: u8,
     pub garrison_heal_rate: f32,
     pub garrison_repair_rate: f32,
-    pub pile_unit: i16,
-    pub looting_table: (u8, u8, u8, u8, u8, u8),
+    pub salvage_id: i16,
+    pub pillage_attr: (u8, u8, u8, u8, u8, u8),
 }
 
 /// Unit types are cumulative, except for AoeTrees which has none of the optional sections
@@ -402,138 +406,141 @@ fn has_section(unit_type: u8, first_type: UnitType) -> bool {
 #[binrw]
 #[br(import(version: Version))]
 #[bw(import(version: Version))]
-#[bw(assert(hot_key.is_some() == (version < Version::Ver87), "unit {}: hot_key must be set before version 8.7, and in the train locations instead since then, but the version is {}", id, version))]
+#[bw(assert(hotkey_id.is_some() == (version < Version::Ver87), "unit {}: hotkey_id must be set before version 8.7, and in the train locations instead since then, but the version is {}", id, version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Unit {
-    pub unit_type: u8,
+    pub master_type: u8,
     pub id: i16,
 
     /// 16 bits wide before 7.2
     #[br(parse_with = read_string_id, args(version >= Version::Ver72))]
     #[bw(write_with = write_string_id, args(version >= Version::Ver72))]
-    pub language_dll_name: i32,
+    pub string_id: i32,
 
     /// 16 bits wide before 7.2
     #[br(parse_with = read_string_id, args(version >= Version::Ver72))]
     #[bw(write_with = write_string_id, args(version >= Version::Ver72))]
-    pub language_dll_creation: i32,
+    pub string_id2: i32,
 
-    pub unit_class: i16,
-    pub standing_graphic: (i16, i16),
-    pub dying_graphic: i16,
-    pub undead_graphic: i16,
-    pub undead_mode: u8,
-    pub hit_points: i16,
-    pub line_of_sight: f32,
-    pub garrison_capacity: u8,
-    pub collision_size_x: f32,
-    pub collision_size_y: f32,
-    pub collision_size_z: f32,
-    pub train_sound: i16,
+    pub object_group: i16,
+    /// Originally `sprite`, `sprite2`
+    pub sprite: (i16, i16),
+    pub death_sprite: i16,
+    pub undead_sprite: i16,
+    pub undead_flag: u8,
+    pub hp: i16,
+    pub los: f32,
+    pub obj_max: u8,
+    pub radius_x: f32,
+    pub radius_y: f32,
+    pub radius_z: f32,
+    pub created_sound: i16,
     pub damage_sound: i16,
-    pub dead_unit_id: i16,
+    pub death_spawn_obj_id: i16,
     pub blood_unit_id: i16,
     pub sort_number: u8,
     pub can_be_built_on: u8,
-    pub icon_id: i16,
-    pub hide_in_editor: u8,
-    pub old_portrait_pict: i16,
-    pub enabled: u8,
+    pub button_pict: i16,
+    pub hide_in_scenario_editor: u8,
+    pub portrait_pict: i16,
+    pub available: u8,
     pub disabled: u8,
-    pub placement_side_terrain: (i16, i16),
-    pub placement_terrain: (i16, i16),
-    pub clearance_size: (f32, f32),
-    pub hill_mode: u8,
-    pub fog_visibility: u8,
-    pub terrain_restriction: i16,
-    pub fly_mode: u8,
-    pub resource_capacity: i16,
-    pub resource_decay: f32,
-    pub blast_defense_level: u8,
+    /// Originally `tile_req1`, `tile_req2`
+    pub tile_req: (i16, i16),
+    /// Originally `center_tile_req1`, `center_tile_req2`
+    pub center_tile_req: (i16, i16),
+    /// Originally `construction_radius_x`, `construction_radius_y`
+    pub construction_radius: (f32, f32),
+    pub elevation_flag: u8,
+    pub fog_flag: u8,
+    pub terrain: i16,
+    pub movement_type: u8,
+    pub attribute_max_amount: i16,
+    pub attribute_rot: f32,
+    pub area_effect_object_level: u8,
     pub combat_level: u8,
-    pub interation_mode: u8,
-    pub minimap_mode: u8,
-    pub interface_kind: u8,
-    pub multiple_attribute_mode: f32,
-    pub minimap_color: u8,
-    pub language_dll_help: i32,
-    pub language_dll_hotkey_text: i32,
+    pub select_level: u8,
+    pub map_draw_level: u8,
+    pub unit_level: u8,
+    pub multiple_attribute_mod: f32,
+    pub map_color: u8,
+    pub help_string_id: i32,
+    pub help_page_id: i32,
 
-    /// `Some` before 8.7, moved to [`TrainLocation::hot_key_id`] since
+    /// `Some` before 8.7, moved to [`TrainLocation::hotkey_id`] since
     #[br(if(version < Version::Ver87))]
-    pub hot_key: Option<i32>,
+    pub hotkey_id: Option<i32>,
 
     pub recyclable: u8,
-    pub enable_auto_gather: u8,
-    pub create_doppelganger_on_death: u8,
-    pub resource_gather_group: u8,
-    pub occlusion_mode: u8,
+    pub track_as_resource: u8,
+    pub create_doppleganger_on_death: u8,
+    pub resource_group: u8,
+    pub occlusion_flag: u8,
     pub obstruction_type: u8,
     pub obstruction_class: u8,
-    pub unit_trait: u8,
-    pub civilization: u8,
-    pub nothing: i16,
-    pub selection_effect: u8,
-    pub editor_selection_colour: u8,
-    pub outline_size_x: f32,
-    pub outline_size_y: f32,
-    pub outline_size_z: f32,
+    pub object_flags: u32,
+    pub draw_flag: u8,
+    pub draw_color: u8,
+    pub outline_radius_x: f32,
+    pub outline_radius_y: f32,
+    pub outline_radius_z: f32,
     pub scenario_triggers_1: i32,
     pub scenario_triggers_2: i32,
-    pub resource_storages: (ResourceStorage, ResourceStorage, ResourceStorage),
+    /// Originally `attribute_type_held`, `attribute_amount_held`, `attribute_flag`
+    pub attribute_held: (ResourceStorage, ResourceStorage, ResourceStorage),
 
     #[br(temp)]
-    #[bw(try_calc = damage_graphics.len().try_into())]
-    damage_graphic_size: u8,
+    #[bw(try_calc = damage_sprites.len().try_into())]
+    damage_sprites_size: u8,
 
-    #[br(count = damage_graphic_size)]
-    pub damage_graphics: Vec<DamageGraphic>,
+    #[br(count = damage_sprites_size)]
+    pub damage_sprites: Vec<DamageGraphic>,
 
-    pub selection_sound: i16,
-    pub dying_sound: i16,
+    pub selected_sound: i16,
+    pub death_sound: i16,
     pub wwise_train_sound_id: i32,
     pub wwise_damage_sound_id: i32,
     pub wwise_selection_sound_id: i32,
     pub wwise_dying_sound_id: i32,
-    pub old_attack_reaction: u8,
-    pub convert_terrain: u8,
+    pub attack_reaction: u8,
+    pub convert_terrain_flag: u8,
     pub name: DebugString,
     pub copy_id: i16,
     pub base_id: i16,
 
-    #[br(if(has_section(unit_type, UnitType::Flag)))]
-    #[bw(if(has_section(*unit_type, UnitType::Flag)))]
+    #[br(if(has_section(master_type, UnitType::Flag)))]
+    #[bw(if(has_section(*master_type, UnitType::Flag)))]
     pub speed: Option<f32>,
 
-    #[br(if(has_section(unit_type, UnitType::DeadFish)))]
-    #[bw(if(has_section(*unit_type, UnitType::DeadFish)))]
+    #[br(if(has_section(master_type, UnitType::DeadFish)))]
+    #[bw(if(has_section(*master_type, UnitType::DeadFish)))]
     #[brw(args(version))]
-    pub dead_fish: Option<DeadFish>,
+    pub moving: Option<DeadFish>,
 
-    #[br(if(has_section(unit_type, UnitType::Bird)))]
-    #[bw(if(has_section(*unit_type, UnitType::Bird)))]
+    #[br(if(has_section(master_type, UnitType::Bird)))]
+    #[bw(if(has_section(*master_type, UnitType::Bird)))]
     #[bw(args(version))]
     #[br(args(version))]
-    pub bird: Option<Bird>,
+    pub action: Option<Bird>,
 
-    #[br(if(has_section(unit_type, UnitType::Combatant)))]
-    #[bw(if(has_section(*unit_type, UnitType::Combatant)))]
+    #[br(if(has_section(master_type, UnitType::Combatant)))]
+    #[bw(if(has_section(*master_type, UnitType::Combatant)))]
     #[brw(args(version))]
-    pub type_50: Option<Type50>,
+    pub combat: Option<Type50>,
 
-    #[br(if(unit_type == UnitType::Projectile))]
-    #[bw(if(*unit_type == UnitType::Projectile))]
-    pub projectile: Option<Projectile>,
+    #[br(if(master_type == UnitType::Projectile))]
+    #[bw(if(*master_type == UnitType::Projectile))]
+    pub missile: Option<Projectile>,
 
-    #[br(if(has_section(unit_type, UnitType::Creatable)))]
-    #[bw(if(has_section(*unit_type, UnitType::Creatable)))]
+    #[br(if(has_section(master_type, UnitType::Creatable)))]
+    #[bw(if(has_section(*master_type, UnitType::Creatable)))]
     #[brw(args(version))]
-    pub creatable: Option<Creatable>,
+    pub tribe_combat: Option<Creatable>,
 
-    #[br(if(unit_type == UnitType::Building))]
-    #[bw(if(*unit_type == UnitType::Building))]
+    #[br(if(master_type == UnitType::Building))]
+    #[bw(if(*master_type == UnitType::Building))]
     #[brw(args(version))]
-    pub building: Option<Building>,
+    pub tribe_building: Option<Building>,
 }
 
 #[cfg(feature = "pyo3")]
@@ -595,19 +602,19 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyDamageGraphic {
-        graphic_id: i16,
+        sprite: i16,
         damage_percent: u8,
         padding: u8,
-        apply_mode: u8,
+        flag: u8,
     }
 
     impl_from_python!(
         DamageGraphic,
         PyDamageGraphic {
-            graphic_id,
+            sprite,
             damage_percent,
             padding,
-            apply_mode
+            flag
         }
     );
 
@@ -618,10 +625,10 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyDamageGraphic {
-                graphic_id: self.graphic_id,
+                sprite: self.sprite,
                 damage_percent: self.damage_percent,
                 padding: self.padding,
-                apply_mode: self.apply_mode,
+                flag: self.flag,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -632,38 +639,38 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyDeadFish {
-        walking_graphic: i16,
-        running_graphic: i16,
-        rotation_speed: f32,
-        old_size_class: u8,
-        tracking_unit: i16,
-        tracking_unit_mode: u8,
-        tracking_unit_density: f32,
-        old_move_algorithm: u8,
+        move_sprite: i16,
+        run_sprite: i16,
+        turn_speed: f32,
+        size_class: u8,
+        obj_trail_id: i16,
+        obj_trail_options: u8,
+        obj_trail_spacing: f32,
+        move_algorithem: u8,
         turn_radius: f32,
         turn_radius_speed: f32,
-        max_yaw_per_second_moving: f32,
+        maximum_yaw_per_second_moving: f32,
         stationary_yaw_revolution_time: f32,
-        max_yaw_per_second_stationary: f32,
+        maximum_yaw_per_second_stationary: f32,
         min_collision_size_multiplier: f32,
     }
 
     impl_from_python!(
         DeadFish,
         PyDeadFish {
-            walking_graphic,
-            running_graphic,
-            rotation_speed,
-            old_size_class,
-            tracking_unit,
-            tracking_unit_mode,
-            tracking_unit_density,
-            old_move_algorithm,
+            move_sprite,
+            run_sprite,
+            turn_speed,
+            size_class,
+            obj_trail_id,
+            obj_trail_options,
+            obj_trail_spacing,
+            move_algorithem,
             turn_radius,
             turn_radius_speed,
-            max_yaw_per_second_moving,
+            maximum_yaw_per_second_moving,
             stationary_yaw_revolution_time,
-            max_yaw_per_second_stationary,
+            maximum_yaw_per_second_stationary,
             min_collision_size_multiplier
         }
     );
@@ -675,19 +682,19 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyDeadFish {
-                walking_graphic: self.walking_graphic,
-                running_graphic: self.running_graphic,
-                rotation_speed: self.rotation_speed,
-                old_size_class: self.old_size_class,
-                tracking_unit: self.tracking_unit,
-                tracking_unit_mode: self.tracking_unit_mode,
-                tracking_unit_density: self.tracking_unit_density,
-                old_move_algorithm: self.old_move_algorithm,
+                move_sprite: self.move_sprite,
+                run_sprite: self.run_sprite,
+                turn_speed: self.turn_speed,
+                size_class: self.size_class,
+                obj_trail_id: self.obj_trail_id,
+                obj_trail_options: self.obj_trail_options,
+                obj_trail_spacing: self.obj_trail_spacing,
+                move_algorithem: self.move_algorithem,
                 turn_radius: self.turn_radius,
                 turn_radius_speed: self.turn_radius_speed,
-                max_yaw_per_second_moving: self.max_yaw_per_second_moving,
+                maximum_yaw_per_second_moving: self.maximum_yaw_per_second_moving,
                 stationary_yaw_revolution_time: self.stationary_yaw_revolution_time,
-                max_yaw_per_second_stationary: self.max_yaw_per_second_stationary,
+                maximum_yaw_per_second_stationary: self.maximum_yaw_per_second_stationary,
                 min_collision_size_multiplier: self.min_collision_size_multiplier,
             };
 
@@ -699,12 +706,12 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyBird {
-        default_task_id: i16,
+        default_task: i16,
         search_radius: f32,
         work_rate: f32,
-        drop_sites: Py<PyList>,
-        task_swap_group: u8,
-        attack_sound: i16,
+        drop_site: Py<PyList>,
+        task_by_group: u8,
+        command_sound: i16,
         move_sound: i16,
         wwise_attack_sound_id: i32,
         wwise_move_sound_id: i32,
@@ -715,12 +722,12 @@ mod python {
     impl_from_python!(
         Bird,
         PyBird {
-            default_task_id,
+            default_task,
             search_radius,
             work_rate,
-            drop_sites,
-            task_swap_group,
-            attack_sound,
+            drop_site,
+            task_by_group,
+            command_sound,
             move_sound,
             wwise_attack_sound_id,
             wwise_move_sound_id,
@@ -736,12 +743,12 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyBird {
-                default_task_id: self.default_task_id,
+                default_task: self.default_task,
                 search_radius: self.search_radius,
                 work_rate: self.work_rate,
-                drop_sites: self.drop_sites.into_pyobject(py)?.cast_into()?.unbind(),
-                task_swap_group: self.task_swap_group,
-                attack_sound: self.attack_sound,
+                drop_site: self.drop_site.into_pyobject(py)?.cast_into()?.unbind(),
+                task_by_group: self.task_by_group,
+                command_sound: self.command_sound,
                 move_sound: self.move_sound,
                 wwise_attack_sound_id: self.wwise_attack_sound_id,
                 wwise_move_sound_id: self.wwise_move_sound_id,
@@ -757,15 +764,15 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyAttackOrArmor {
-        attribute_class: i16,
-        amount: i16,
+        armor_weapon_type: i16,
+        value: i16,
     }
 
     impl_from_python!(
         AttackOrArmor,
         PyAttackOrArmor {
-            attribute_class,
-            amount
+            armor_weapon_type,
+            value
         }
     );
 
@@ -776,8 +783,8 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyAttackOrArmor {
-                attribute_class: self.attribute_class,
-                amount: self.amount,
+                armor_weapon_type: self.armor_weapon_type,
+                value: self.value,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -789,26 +796,26 @@ mod python {
 
     pub struct PyType50 {
         base_armor: i16,
-        attacks: Py<PyList>,
-        armours: Py<PyList>,
+        weapon: Py<PyList>,
+        armor: Py<PyList>,
         defense_terrain_bonus: i16,
         bonus_damage_resistance: f32,
-        max_range: f32,
-        blast_width: f32,
-        reload_time: f32,
-        projectile_unit_id: i16,
-        accuracy_percent: i16,
+        weapon_range: f32,
+        area_effect_range: f32,
+        speed_of_attack: f32,
+        missile_id: i16,
+        base_hit_chance: i16,
         break_off_combat: u8,
-        frame_delay: i16,
-        graphic_displacement: Py<PyTuple>,
-        blast_attack_level: u8,
-        min_range: f32,
-        accuracy_dispersion: f32,
-        attack_graphic: i16,
-        displayed_melee_armour: i16,
-        displayed_attack: i16,
-        displayed_range: f32,
-        displayed_reload_time: f32,
+        fire_missile_at_frame: i16,
+        weapon_offset: Py<PyTuple>,
+        area_effect_level: u8,
+        minimum_weapon_range: f32,
+        missed_missile_spread: f32,
+        fight_sprite: i16,
+        orig_armor: i16,
+        orig_weapon: i16,
+        orig_weapon_range: f32,
+        orig_speed_of_attack: f32,
         blast_damage: f32,
         damage_reflection: f32,
         friendly_fire_damage: f32,
@@ -821,26 +828,26 @@ mod python {
         Type50,
         PyType50 {
             base_armor,
-            attacks,
-            armours,
+            weapon,
+            armor,
             defense_terrain_bonus,
             bonus_damage_resistance,
-            max_range,
-            blast_width,
-            reload_time,
-            projectile_unit_id,
-            accuracy_percent,
+            weapon_range,
+            area_effect_range,
+            speed_of_attack,
+            missile_id,
+            base_hit_chance,
             break_off_combat,
-            frame_delay,
-            graphic_displacement,
-            blast_attack_level,
-            min_range,
-            accuracy_dispersion,
-            attack_graphic,
-            displayed_melee_armour,
-            displayed_attack,
-            displayed_range,
-            displayed_reload_time,
+            fire_missile_at_frame,
+            weapon_offset,
+            area_effect_level,
+            minimum_weapon_range,
+            missed_missile_spread,
+            fight_sprite,
+            orig_armor,
+            orig_weapon,
+            orig_weapon_range,
+            orig_speed_of_attack,
             blast_damage,
             damage_reflection,
             friendly_fire_damage,
@@ -858,26 +865,26 @@ mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyType50 {
                 base_armor: self.base_armor,
-                attacks: self.attacks.into_pyobject(py)?.cast_into()?.unbind(),
-                armours: self.armours.into_pyobject(py)?.cast_into()?.unbind(),
+                weapon: self.weapon.into_pyobject(py)?.cast_into()?.unbind(),
+                armor: self.armor.into_pyobject(py)?.cast_into()?.unbind(),
                 defense_terrain_bonus: self.defense_terrain_bonus,
                 bonus_damage_resistance: self.bonus_damage_resistance,
-                max_range: self.max_range,
-                blast_width: self.blast_width,
-                reload_time: self.reload_time,
-                projectile_unit_id: self.projectile_unit_id,
-                accuracy_percent: self.accuracy_percent,
+                weapon_range: self.weapon_range,
+                area_effect_range: self.area_effect_range,
+                speed_of_attack: self.speed_of_attack,
+                missile_id: self.missile_id,
+                base_hit_chance: self.base_hit_chance,
                 break_off_combat: self.break_off_combat,
-                frame_delay: self.frame_delay,
-                graphic_displacement: self.graphic_displacement.into_pyobject(py)?.unbind(),
-                blast_attack_level: self.blast_attack_level,
-                min_range: self.min_range,
-                accuracy_dispersion: self.accuracy_dispersion,
-                attack_graphic: self.attack_graphic,
-                displayed_melee_armour: self.displayed_melee_armour,
-                displayed_attack: self.displayed_attack,
-                displayed_range: self.displayed_range,
-                displayed_reload_time: self.displayed_reload_time,
+                fire_missile_at_frame: self.fire_missile_at_frame,
+                weapon_offset: self.weapon_offset.into_pyobject(py)?.unbind(),
+                area_effect_level: self.area_effect_level,
+                minimum_weapon_range: self.minimum_weapon_range,
+                missed_missile_spread: self.missed_missile_spread,
+                fight_sprite: self.fight_sprite,
+                orig_armor: self.orig_armor,
+                orig_weapon: self.orig_weapon,
+                orig_weapon_range: self.orig_weapon_range,
+                orig_speed_of_attack: self.orig_speed_of_attack,
                 blast_damage: self.blast_damage,
                 damage_reflection: self.damage_reflection,
                 friendly_fire_damage: self.friendly_fire_damage,
@@ -894,23 +901,23 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyProjectile {
-        projectile_type: u8,
-        smart_mode: u8,
-        hit_mode: u8,
-        vanish_mode: u8,
+        missile_type: u8,
+        targetting_type: u8,
+        missile_hit_info: u8,
+        missile_die_info: u8,
         area_effect_specials: u8,
-        projectile_arc: f32,
+        ballistics_ratio: f32,
     }
 
     impl_from_python!(
         Projectile,
         PyProjectile {
-            projectile_type,
-            smart_mode,
-            hit_mode,
-            vanish_mode,
+            missile_type,
+            targetting_type,
+            missile_hit_info,
+            missile_die_info,
             area_effect_specials,
-            projectile_arc
+            ballistics_ratio
         }
     );
 
@@ -921,12 +928,12 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyProjectile {
-                projectile_type: self.projectile_type,
-                smart_mode: self.smart_mode,
-                hit_mode: self.hit_mode,
-                vanish_mode: self.vanish_mode,
+                missile_type: self.missile_type,
+                targetting_type: self.targetting_type,
+                missile_hit_info: self.missile_hit_info,
+                missile_die_info: self.missile_die_info,
                 area_effect_specials: self.area_effect_specials,
-                projectile_arc: self.projectile_arc,
+                ballistics_ratio: self.ballistics_ratio,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -970,19 +977,19 @@ mod python {
     #[pyclass(name = "TrainLocation", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyTrainLocation {
-        train_time: i16,
-        unit_id: i16,
-        button_id: u8,
-        hot_key_id: i32,
+        build_pts_required: i16,
+        id_of_building_obj: i16,
+        button_location: u8,
+        hotkey_id: i32,
     }
 
     impl_from_python!(
         TrainLocation,
         PyTrainLocation {
-            train_time,
-            unit_id,
-            button_id,
-            hot_key_id
+            build_pts_required,
+            id_of_building_obj,
+            button_location,
+            hotkey_id
         }
     );
 
@@ -993,10 +1000,10 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTrainLocation {
-                train_time: self.train_time,
-                unit_id: self.unit_id,
-                button_id: self.button_id,
-                hot_key_id: self.hot_key_id,
+                build_pts_required: self.build_pts_required,
+                id_of_building_obj: self.id_of_building_obj,
+                button_location: self.button_location,
+                hotkey_id: self.hotkey_id,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -1007,13 +1014,13 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyCreatable {
-        resource_costs: Py<PyTuple>,
+        build_inventory: Py<PyTuple>,
         train_locations: Py<PyList>,
         rear_attack_modifier: f32,
         flank_attack_modifier: f32,
-        creatable_type: u8,
-        hero_mode: u8,
-        garrison_graphic: i32,
+        tribe_unit_type: u8,
+        hero_flag: u8,
+        garrison_sprite: i32,
         spawning_graphic: i16,
         upgrade_graphic: i16,
         hero_glow_graphic: i16,
@@ -1033,25 +1040,25 @@ mod python {
         min_conversion_time_mod: f32,
         max_conversion_time_mod: f32,
         conversion_chance_mod: f32,
-        total_projectiles: f32,
-        max_total_projectiles: u8,
-        projectile_spawning_area: Py<PyTuple>,
-        secondary_projectile_unit: i32,
-        special_graphic: i32,
-        special_ability: u8,
-        displayed_pierce_armor: i16,
+        volley_fire_amount: f32,
+        max_attacks_in_volley: u8,
+        volley_spread: Py<PyTuple>,
+        volley_missile_id: i32,
+        special_attack_sprite_id: i32,
+        special_attack_flag: u8,
+        orig_pierce_armor: i16,
     }
 
     impl_from_python!(
         Creatable,
         PyCreatable {
-            resource_costs,
+            build_inventory,
             train_locations,
             rear_attack_modifier,
             flank_attack_modifier,
-            creatable_type,
-            hero_mode,
-            garrison_graphic,
+            tribe_unit_type,
+            hero_flag,
+            garrison_sprite,
             spawning_graphic,
             upgrade_graphic,
             hero_glow_graphic,
@@ -1071,13 +1078,13 @@ mod python {
             min_conversion_time_mod,
             max_conversion_time_mod,
             conversion_chance_mod,
-            total_projectiles,
-            max_total_projectiles,
-            projectile_spawning_area,
-            secondary_projectile_unit,
-            special_graphic,
-            special_ability,
-            displayed_pierce_armor
+            volley_fire_amount,
+            max_attacks_in_volley,
+            volley_spread,
+            volley_missile_id,
+            special_attack_sprite_id,
+            special_attack_flag,
+            orig_pierce_armor
         }
     );
 
@@ -1088,7 +1095,7 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyCreatable {
-                resource_costs: self.resource_costs.into_pyobject(py)?.unbind(),
+                build_inventory: self.build_inventory.into_pyobject(py)?.unbind(),
                 train_locations: self
                     .train_locations
                     .into_pyobject(py)?
@@ -1096,9 +1103,9 @@ mod python {
                     .unbind(),
                 rear_attack_modifier: self.rear_attack_modifier,
                 flank_attack_modifier: self.flank_attack_modifier,
-                creatable_type: self.creatable_type,
-                hero_mode: self.hero_mode,
-                garrison_graphic: self.garrison_graphic,
+                tribe_unit_type: self.tribe_unit_type,
+                hero_flag: self.hero_flag,
+                garrison_sprite: self.garrison_sprite,
                 spawning_graphic: self.spawning_graphic,
                 upgrade_graphic: self.upgrade_graphic,
                 hero_glow_graphic: self.hero_glow_graphic,
@@ -1118,13 +1125,13 @@ mod python {
                 min_conversion_time_mod: self.min_conversion_time_mod,
                 max_conversion_time_mod: self.max_conversion_time_mod,
                 conversion_chance_mod: self.conversion_chance_mod,
-                total_projectiles: self.total_projectiles,
-                max_total_projectiles: self.max_total_projectiles,
-                projectile_spawning_area: self.projectile_spawning_area.into_pyobject(py)?.unbind(),
-                secondary_projectile_unit: self.secondary_projectile_unit,
-                special_graphic: self.special_graphic,
-                special_ability: self.special_ability,
-                displayed_pierce_armor: self.displayed_pierce_armor,
+                volley_fire_amount: self.volley_fire_amount,
+                max_attacks_in_volley: self.max_attacks_in_volley,
+                volley_spread: self.volley_spread.into_pyobject(py)?.unbind(),
+                volley_missile_id: self.volley_missile_id,
+                special_attack_sprite_id: self.special_attack_sprite_id,
+                special_attack_flag: self.special_attack_flag,
+                orig_pierce_armor: self.orig_pierce_armor,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -1135,7 +1142,7 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyBuildingAnnex {
-        unit_id: i16,
+        linked_id: i16,
         misplacement_x: f32,
         misplacement_y: f32,
     }
@@ -1143,7 +1150,7 @@ mod python {
     impl_from_python!(
         BuildingAnnex,
         PyBuildingAnnex {
-            unit_id,
+            linked_id,
             misplacement_x,
             misplacement_y
         }
@@ -1156,7 +1163,7 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyBuildingAnnex {
-                unit_id: self.unit_id,
+                linked_id: self.linked_id,
                 misplacement_x: self.misplacement_x,
                 misplacement_y: self.misplacement_y,
             };
@@ -1169,63 +1176,63 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyBuilding {
-        construction_graphic_id: i16,
-        snow_graphic_id: i16,
+        construction_sprite: i16,
+        snow_sprite: i16,
         destruction_graphic_id: i16,
         destruction_rubble_graphic_id: i16,
         researching_graphic: i16,
         research_completed_graphic: i16,
-        adjacent_mode: u8,
-        graphics_angle: i16,
-        disappears_when_built: u8,
-        stack_unit_id: i16,
-        foundation_terrain_id: i16,
-        old_overlap_id: i16,
-        tech_id: i16,
+        building_connect_flag: u8,
+        building_facet: i16,
+        build_and_go_away: u8,
+        on_build_make_obj: i16,
+        on_build_make_tile: i16,
+        on_build_make_overlay: i16,
+        on_build_make_tech: i16,
         can_burn: u8,
         annexes: Py<PyTuple>,
-        head_unit: i16,
-        transform_unit: i16,
-        transform_sound: i16,
+        construction_id: i16,
+        open_close_id: i16,
+        open_close_sound: i16,
         construction_sound: i16,
         wwise_transform_sound_id: i32,
         wwise_construction_sound_id: i32,
-        garrison_type: u8,
+        garrison_units: u8,
         garrison_heal_rate: f32,
         garrison_repair_rate: f32,
-        pile_unit: i16,
-        looting_table: Py<PyTuple>,
+        salvage_id: i16,
+        pillage_attr: Py<PyTuple>,
     }
 
     impl_from_python!(
         Building,
         PyBuilding {
-            construction_graphic_id,
-            snow_graphic_id,
+            construction_sprite,
+            snow_sprite,
             destruction_graphic_id,
             destruction_rubble_graphic_id,
             researching_graphic,
             research_completed_graphic,
-            adjacent_mode,
-            graphics_angle,
-            disappears_when_built,
-            stack_unit_id,
-            foundation_terrain_id,
-            old_overlap_id,
-            tech_id,
+            building_connect_flag,
+            building_facet,
+            build_and_go_away,
+            on_build_make_obj,
+            on_build_make_tile,
+            on_build_make_overlay,
+            on_build_make_tech,
             can_burn,
             annexes,
-            head_unit,
-            transform_unit,
-            transform_sound,
+            construction_id,
+            open_close_id,
+            open_close_sound,
             construction_sound,
             wwise_transform_sound_id,
             wwise_construction_sound_id,
-            garrison_type,
+            garrison_units,
             garrison_heal_rate,
             garrison_repair_rate,
-            pile_unit,
-            looting_table
+            salvage_id,
+            pillage_attr
         }
     );
 
@@ -1236,32 +1243,32 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyBuilding {
-                construction_graphic_id: self.construction_graphic_id,
-                snow_graphic_id: self.snow_graphic_id,
+                construction_sprite: self.construction_sprite,
+                snow_sprite: self.snow_sprite,
                 destruction_graphic_id: self.destruction_graphic_id,
                 destruction_rubble_graphic_id: self.destruction_rubble_graphic_id,
                 researching_graphic: self.researching_graphic,
                 research_completed_graphic: self.research_completed_graphic,
-                adjacent_mode: self.adjacent_mode,
-                graphics_angle: self.graphics_angle,
-                disappears_when_built: self.disappears_when_built,
-                stack_unit_id: self.stack_unit_id,
-                foundation_terrain_id: self.foundation_terrain_id,
-                old_overlap_id: self.old_overlap_id,
-                tech_id: self.tech_id,
+                building_connect_flag: self.building_connect_flag,
+                building_facet: self.building_facet,
+                build_and_go_away: self.build_and_go_away,
+                on_build_make_obj: self.on_build_make_obj,
+                on_build_make_tile: self.on_build_make_tile,
+                on_build_make_overlay: self.on_build_make_overlay,
+                on_build_make_tech: self.on_build_make_tech,
                 can_burn: self.can_burn,
                 annexes: self.annexes.into_pyobject(py)?.unbind(),
-                head_unit: self.head_unit,
-                transform_unit: self.transform_unit,
-                transform_sound: self.transform_sound,
+                construction_id: self.construction_id,
+                open_close_id: self.open_close_id,
+                open_close_sound: self.open_close_sound,
                 construction_sound: self.construction_sound,
                 wwise_transform_sound_id: self.wwise_transform_sound_id,
                 wwise_construction_sound_id: self.wwise_construction_sound_id,
-                garrison_type: self.garrison_type,
+                garrison_units: self.garrison_units,
                 garrison_heal_rate: self.garrison_heal_rate,
                 garrison_repair_rate: self.garrison_repair_rate,
-                pile_unit: self.pile_unit,
-                looting_table: self.looting_table.into_pyobject(py)?.unbind(),
+                salvage_id: self.salvage_id,
+                pillage_attr: self.pillage_attr.into_pyobject(py)?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -1272,175 +1279,171 @@ mod python {
     #[pyo3(get_all, set_all)]
 
     pub struct PyUnit {
-        unit_type: u8,
+        master_type: u8,
         id: i16,
-        language_dll_name: i32,
-        language_dll_creation: i32,
-        unit_class: i16,
-        standing_graphic: Py<PyTuple>,
-        dying_graphic: i16,
-        undead_graphic: i16,
-        undead_mode: u8,
-        hit_points: i16,
-        line_of_sight: f32,
-        garrison_capacity: u8,
-        collision_size_x: f32,
-        collision_size_y: f32,
-        collision_size_z: f32,
-        train_sound: i16,
+        string_id: i32,
+        string_id2: i32,
+        object_group: i16,
+        sprite: Py<PyTuple>,
+        death_sprite: i16,
+        undead_sprite: i16,
+        undead_flag: u8,
+        hp: i16,
+        los: f32,
+        obj_max: u8,
+        radius_x: f32,
+        radius_y: f32,
+        radius_z: f32,
+        created_sound: i16,
         damage_sound: i16,
-        dead_unit_id: i16,
+        death_spawn_obj_id: i16,
         blood_unit_id: i16,
         sort_number: u8,
         can_be_built_on: u8,
-        icon_id: i16,
-        hide_in_editor: u8,
-        old_portrait_pict: i16,
-        enabled: u8,
+        button_pict: i16,
+        hide_in_scenario_editor: u8,
+        portrait_pict: i16,
+        available: u8,
         disabled: u8,
-        placement_side_terrain: Py<PyTuple>,
-        placement_terrain: Py<PyTuple>,
-        clearance_size: Py<PyTuple>,
-        hill_mode: u8,
-        fog_visibility: u8,
-        terrain_restriction: i16,
-        fly_mode: u8,
-        resource_capacity: i16,
-        resource_decay: f32,
-        blast_defense_level: u8,
+        tile_req: Py<PyTuple>,
+        center_tile_req: Py<PyTuple>,
+        construction_radius: Py<PyTuple>,
+        elevation_flag: u8,
+        fog_flag: u8,
+        terrain: i16,
+        movement_type: u8,
+        attribute_max_amount: i16,
+        attribute_rot: f32,
+        area_effect_object_level: u8,
         combat_level: u8,
-        interation_mode: u8,
-        minimap_mode: u8,
-        interface_kind: u8,
-        multiple_attribute_mode: f32,
-        minimap_color: u8,
-        language_dll_help: i32,
-        language_dll_hotkey_text: i32,
-        hot_key: Option<i32>,
+        select_level: u8,
+        map_draw_level: u8,
+        unit_level: u8,
+        multiple_attribute_mod: f32,
+        map_color: u8,
+        help_string_id: i32,
+        help_page_id: i32,
+        hotkey_id: Option<i32>,
         recyclable: u8,
-        enable_auto_gather: u8,
-        create_doppelganger_on_death: u8,
-        resource_gather_group: u8,
-        occlusion_mode: u8,
+        track_as_resource: u8,
+        create_doppleganger_on_death: u8,
+        resource_group: u8,
+        occlusion_flag: u8,
         obstruction_type: u8,
         obstruction_class: u8,
-        unit_trait: u8,
-        civilization: u8,
-        nothing: i16,
-        selection_effect: u8,
-        editor_selection_colour: u8,
-        outline_size_x: f32,
-        outline_size_y: f32,
-        outline_size_z: f32,
+        object_flags: u32,
+        draw_flag: u8,
+        draw_color: u8,
+        outline_radius_x: f32,
+        outline_radius_y: f32,
+        outline_radius_z: f32,
         scenario_triggers_1: i32,
         scenario_triggers_2: i32,
-        resource_storages: Py<PyTuple>,
-        damage_graphics: Py<PyList>,
-        selection_sound: i16,
-        dying_sound: i16,
+        attribute_held: Py<PyTuple>,
+        damage_sprites: Py<PyList>,
+        selected_sound: i16,
+        death_sound: i16,
         wwise_train_sound_id: i32,
         wwise_damage_sound_id: i32,
         wwise_selection_sound_id: i32,
         wwise_dying_sound_id: i32,
-        old_attack_reaction: u8,
-        convert_terrain: u8,
+        attack_reaction: u8,
+        convert_terrain_flag: u8,
         name: Py<PyString>,
         copy_id: i16,
         base_id: i16,
         speed: Option<f32>,
-        dead_fish: Py<PyAny>,
-        bird: Py<PyAny>,
-        type_50: Py<PyAny>,
-        projectile: Py<PyAny>,
-        creatable: Py<PyAny>,
-        building: Py<PyAny>,
+        moving: Py<PyAny>,
+        action: Py<PyAny>,
+        combat: Py<PyAny>,
+        missile: Py<PyAny>,
+        tribe_combat: Py<PyAny>,
+        tribe_building: Py<PyAny>,
     }
 
     impl_from_python!(
         Unit,
         PyUnit {
-            unit_type,
+            master_type,
             id,
-            language_dll_name,
-            language_dll_creation,
-            unit_class,
-            standing_graphic,
-            dying_graphic,
-            undead_graphic,
-            undead_mode,
-            hit_points,
-            line_of_sight,
-            garrison_capacity,
-            collision_size_x,
-            collision_size_y,
-            collision_size_z,
-            train_sound,
+            string_id,
+            string_id2,
+            object_group,
+            sprite,
+            death_sprite,
+            undead_sprite,
+            undead_flag,
+            hp,
+            los,
+            obj_max,
+            radius_x,
+            radius_y,
+            radius_z,
+            created_sound,
             damage_sound,
-            dead_unit_id,
+            death_spawn_obj_id,
             blood_unit_id,
             sort_number,
             can_be_built_on,
-            icon_id,
-            hide_in_editor,
-            old_portrait_pict,
-            enabled,
+            button_pict,
+            hide_in_scenario_editor,
+            portrait_pict,
+            available,
             disabled,
-            placement_side_terrain,
-            placement_terrain,
-            clearance_size,
-            hill_mode,
-            fog_visibility,
-            terrain_restriction,
-            fly_mode,
-            resource_capacity,
-            resource_decay,
-            blast_defense_level,
+            tile_req,
+            center_tile_req,
+            construction_radius,
+            elevation_flag,
+            fog_flag,
+            terrain,
+            movement_type,
+            attribute_max_amount,
+            attribute_rot,
+            area_effect_object_level,
             combat_level,
-            interation_mode,
-            minimap_mode,
-            interface_kind,
-            multiple_attribute_mode,
-            minimap_color,
-            language_dll_help,
-            language_dll_hotkey_text,
-            hot_key,
+            select_level,
+            map_draw_level,
+            unit_level,
+            multiple_attribute_mod,
+            map_color,
+            help_string_id,
+            help_page_id,
+            hotkey_id,
             recyclable,
-            enable_auto_gather,
-            create_doppelganger_on_death,
-            resource_gather_group,
-            occlusion_mode,
+            track_as_resource,
+            create_doppleganger_on_death,
+            resource_group,
+            occlusion_flag,
             obstruction_type,
             obstruction_class,
-            unit_trait,
-            civilization,
-            nothing,
-            selection_effect,
-            editor_selection_colour,
-            outline_size_x,
-            outline_size_y,
-            outline_size_z,
+            object_flags,
+            draw_flag,
+            draw_color,
+            outline_radius_x,
+            outline_radius_y,
+            outline_radius_z,
             scenario_triggers_1,
             scenario_triggers_2,
-            resource_storages,
-            damage_graphics,
-            selection_sound,
-            dying_sound,
+            attribute_held,
+            damage_sprites,
+            selected_sound,
+            death_sound,
             wwise_train_sound_id,
             wwise_damage_sound_id,
             wwise_selection_sound_id,
             wwise_dying_sound_id,
-            old_attack_reaction,
-            convert_terrain,
+            attack_reaction,
+            convert_terrain_flag,
             name,
             copy_id,
             base_id,
             speed,
-            dead_fish,
-            bird,
-            type_50,
-            projectile,
-            creatable,
-            building
+            moving,
+            action,
+            combat,
+            missile,
+            tribe_combat,
+            tribe_building
         }
     );
 
@@ -1451,92 +1454,86 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyUnit {
-                unit_type: self.unit_type,
+                master_type: self.master_type,
                 id: self.id,
-                language_dll_name: self.language_dll_name,
-                language_dll_creation: self.language_dll_creation,
-                unit_class: self.unit_class,
-                standing_graphic: self.standing_graphic.into_pyobject(py)?.unbind(),
-                dying_graphic: self.dying_graphic,
-                undead_graphic: self.undead_graphic,
-                undead_mode: self.undead_mode,
-                hit_points: self.hit_points,
-                line_of_sight: self.line_of_sight,
-                garrison_capacity: self.garrison_capacity,
-                collision_size_x: self.collision_size_x,
-                collision_size_y: self.collision_size_y,
-                collision_size_z: self.collision_size_z,
-                train_sound: self.train_sound,
+                string_id: self.string_id,
+                string_id2: self.string_id2,
+                object_group: self.object_group,
+                sprite: self.sprite.into_pyobject(py)?.unbind(),
+                death_sprite: self.death_sprite,
+                undead_sprite: self.undead_sprite,
+                undead_flag: self.undead_flag,
+                hp: self.hp,
+                los: self.los,
+                obj_max: self.obj_max,
+                radius_x: self.radius_x,
+                radius_y: self.radius_y,
+                radius_z: self.radius_z,
+                created_sound: self.created_sound,
                 damage_sound: self.damage_sound,
-                dead_unit_id: self.dead_unit_id,
+                death_spawn_obj_id: self.death_spawn_obj_id,
                 blood_unit_id: self.blood_unit_id,
                 sort_number: self.sort_number,
                 can_be_built_on: self.can_be_built_on,
-                icon_id: self.icon_id,
-                hide_in_editor: self.hide_in_editor,
-                old_portrait_pict: self.old_portrait_pict,
-                enabled: self.enabled,
+                button_pict: self.button_pict,
+                hide_in_scenario_editor: self.hide_in_scenario_editor,
+                portrait_pict: self.portrait_pict,
+                available: self.available,
                 disabled: self.disabled,
-                placement_side_terrain: self.placement_side_terrain.into_pyobject(py)?.unbind(),
-                placement_terrain: self.placement_terrain.into_pyobject(py)?.unbind(),
-                clearance_size: self.clearance_size.into_pyobject(py)?.unbind(),
-                hill_mode: self.hill_mode,
-                fog_visibility: self.fog_visibility,
-                terrain_restriction: self.terrain_restriction,
-                fly_mode: self.fly_mode,
-                resource_capacity: self.resource_capacity,
-                resource_decay: self.resource_decay,
-                blast_defense_level: self.blast_defense_level,
+                tile_req: self.tile_req.into_pyobject(py)?.unbind(),
+                center_tile_req: self.center_tile_req.into_pyobject(py)?.unbind(),
+                construction_radius: self.construction_radius.into_pyobject(py)?.unbind(),
+                elevation_flag: self.elevation_flag,
+                fog_flag: self.fog_flag,
+                terrain: self.terrain,
+                movement_type: self.movement_type,
+                attribute_max_amount: self.attribute_max_amount,
+                attribute_rot: self.attribute_rot,
+                area_effect_object_level: self.area_effect_object_level,
                 combat_level: self.combat_level,
-                interation_mode: self.interation_mode,
-                minimap_mode: self.minimap_mode,
-                interface_kind: self.interface_kind,
-                multiple_attribute_mode: self.multiple_attribute_mode,
-                minimap_color: self.minimap_color,
-                language_dll_help: self.language_dll_help,
-                language_dll_hotkey_text: self.language_dll_hotkey_text,
-                hot_key: self.hot_key,
+                select_level: self.select_level,
+                map_draw_level: self.map_draw_level,
+                unit_level: self.unit_level,
+                multiple_attribute_mod: self.multiple_attribute_mod,
+                map_color: self.map_color,
+                help_string_id: self.help_string_id,
+                help_page_id: self.help_page_id,
+                hotkey_id: self.hotkey_id,
                 recyclable: self.recyclable,
-                enable_auto_gather: self.enable_auto_gather,
-                create_doppelganger_on_death: self.create_doppelganger_on_death,
-                resource_gather_group: self.resource_gather_group,
-                occlusion_mode: self.occlusion_mode,
+                track_as_resource: self.track_as_resource,
+                create_doppleganger_on_death: self.create_doppleganger_on_death,
+                resource_group: self.resource_group,
+                occlusion_flag: self.occlusion_flag,
                 obstruction_type: self.obstruction_type,
                 obstruction_class: self.obstruction_class,
-                unit_trait: self.unit_trait,
-                civilization: self.civilization,
-                nothing: self.nothing,
-                selection_effect: self.selection_effect,
-                editor_selection_colour: self.editor_selection_colour,
-                outline_size_x: self.outline_size_x,
-                outline_size_y: self.outline_size_y,
-                outline_size_z: self.outline_size_z,
+                object_flags: self.object_flags,
+                draw_flag: self.draw_flag,
+                draw_color: self.draw_color,
+                outline_radius_x: self.outline_radius_x,
+                outline_radius_y: self.outline_radius_y,
+                outline_radius_z: self.outline_radius_z,
                 scenario_triggers_1: self.scenario_triggers_1,
                 scenario_triggers_2: self.scenario_triggers_2,
-                resource_storages: self.resource_storages.into_pyobject(py)?.unbind(),
-                damage_graphics: self
-                    .damage_graphics
-                    .into_pyobject(py)?
-                    .cast_into()?
-                    .unbind(),
-                selection_sound: self.selection_sound,
-                dying_sound: self.dying_sound,
+                attribute_held: self.attribute_held.into_pyobject(py)?.unbind(),
+                damage_sprites: self.damage_sprites.into_pyobject(py)?.cast_into()?.unbind(),
+                selected_sound: self.selected_sound,
+                death_sound: self.death_sound,
                 wwise_train_sound_id: self.wwise_train_sound_id,
                 wwise_damage_sound_id: self.wwise_damage_sound_id,
                 wwise_selection_sound_id: self.wwise_selection_sound_id,
                 wwise_dying_sound_id: self.wwise_dying_sound_id,
-                old_attack_reaction: self.old_attack_reaction,
-                convert_terrain: self.convert_terrain,
+                attack_reaction: self.attack_reaction,
+                convert_terrain_flag: self.convert_terrain_flag,
                 name: self.name.into_pyobject(py)?.unbind(),
                 copy_id: self.copy_id,
                 base_id: self.base_id,
                 speed: self.speed,
-                dead_fish: self.dead_fish.into_pyobject(py)?.unbind(),
-                bird: self.bird.into_pyobject(py)?.unbind(),
-                type_50: self.type_50.into_pyobject(py)?.unbind(),
-                projectile: self.projectile.into_pyobject(py)?.unbind(),
-                creatable: self.creatable.into_pyobject(py)?.unbind(),
-                building: self.building.into_pyobject(py)?.unbind(),
+                moving: self.moving.into_pyobject(py)?.unbind(),
+                action: self.action.into_pyobject(py)?.unbind(),
+                combat: self.combat.into_pyobject(py)?.unbind(),
+                missile: self.missile.into_pyobject(py)?.unbind(),
+                tribe_combat: self.tribe_combat.into_pyobject(py)?.unbind(),
+                tribe_building: self.tribe_building.into_pyobject(py)?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))

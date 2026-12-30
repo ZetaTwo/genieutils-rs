@@ -24,15 +24,15 @@ print(datfile.sounds)
 print(type(datfile.sounds[0]))
 print(dir(datfile.sounds[0]))
 
-for player_colour in datfile.player_colours:
+for player_colour in datfile.color_tables:
     print(player_colour)
 
 serialized1 = datfile.serialize()
 print(f'Round-trip works: {decompressed == serialized1}')
 
-print(f'Loom gold cost: {datfile.techs[22].resource_costs[0].amount}')
-datfile.techs[22].resource_costs[0].amount = 69
-print(f'Loom gold cost: {datfile.techs[22].resource_costs[0].amount}')
+print(f'Loom gold cost: {datfile.tech_tree[22].attribute_cost[0].amount}')
+datfile.tech_tree[22].attribute_cost[0].amount = 69
+print(f'Loom gold cost: {datfile.tech_tree[22].attribute_cost[0].amount}')
 
 print(f'Version: {datfile.version}')
 serialized2 = datfile.serialize()

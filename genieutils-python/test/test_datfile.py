@@ -18,61 +18,60 @@ def test_roundtrip(decompressed):
 
 def test_edit_survives_roundtrip(decompressed):
     datfile = DatFile.parse(decompressed)
-    loom = datfile.techs[22]
-    loom.resource_costs[0].amount = 69
-    loom.research_locations[0].research_time = 42
+    loom = datfile.tech_tree[22]
+    loom.attribute_cost[0].amount = 69
+    loom.research_locations[0].research = 42
 
     edited = DatFile.parse_compressed(datfile.pack())
 
-    assert edited.techs[22].resource_costs[0].amount == 69
-    assert edited.techs[22].research_locations[0].research_time == 42
+    assert edited.tech_tree[22].attribute_cost[0].amount == 69
+    assert edited.tech_tree[22].research_locations[0].research == 42
 
 
 def test_tech_tree_lists_can_be_edited_in_place(decompressed):
+    def lists(tree):
+        for group in (tree.tech_tree_ages, tree.tech_tree_buildings, tree.tech_tree_units, tree.tech_tree_techs):
+            for name in dir(group[0]):
+                if name.startswith("dependent_"):
+                    yield getattr(group[0], name)
+
     datfile = DatFile.parse(decompressed)
-    tree = datfile.tech_tree
-    groups = tree.tech_tree_ages, tree.building_connections, tree.research_connections
-    for group in groups:
-        for values in (group[0].buildings, group[0].units, group[0].techs):
-            values.append(5)
-    tree.unit_connections[0].units.append(5)
+    for values in lists(datfile.tech_tree_help):
+        values.append(5)
 
-    tree = DatFile.parse(datfile.serialize()).tech_tree
+    edited = list(lists(DatFile.parse(datfile.serialize()).tech_tree_help))
 
-    groups = tree.tech_tree_ages, tree.building_connections, tree.research_connections
-    for group in groups:
-        for values in (group[0].buildings, group[0].units, group[0].techs):
-            assert values[-1] == 5
-    assert tree.unit_connections[0].units[-1] == 5
+    assert len(edited) == 10
+    assert all(values[-1] == 5 for values in edited)
 
 
 def test_damage_percent_is_a_percentage(decompressed):
     datfile = DatFile.parse(decompressed)
-    units = [unit for civ in datfile.civs for unit in civ.units if unit]
+    units = [unit for civ in datfile.master_players for unit in civ.master_objects if unit]
 
-    assert {graphic.damage_percent for unit in units for graphic in unit.damage_graphics} == {25, 33, 50, 66, 75}
+    assert {graphic.damage_percent for unit in units for graphic in unit.damage_sprites} == {25, 33, 50, 66, 75}
 
 
 def test_other_objects_with_the_same_attributes_can_be_saved(decompressed):
     datfile = DatFile.parse(decompressed)
-    colours = datfile.player_colours
+    colours = datfile.color_tables
     fields = [name for name in dir(colours[0]) if not name.startswith("_")]
     colours.append(SimpleNamespace(**{name: getattr(colours[0], name) for name in fields}))
     colours[-1].id = 123
 
     edited = DatFile.parse(datfile.serialize())
 
-    assert len(edited.player_colours) == len(colours)
-    assert edited.player_colours[-1].id == 123
+    assert len(edited.color_tables) == len(colours)
+    assert edited.color_tables[-1].id == 123
 
 
 def test_error_names_the_field(decompressed):
     datfile = DatFile.parse(decompressed)
-    datfile.techs[22].resource_costs = (1, 2, 3)
+    datfile.tech_tree[22].attribute_cost = (1, 2, 3)
 
-    with pytest.raises(TypeError, match="failed to extract field DatFile.techs") as error:
+    with pytest.raises(TypeError, match="failed to extract field DatFile.tech_tree") as error:
         datfile.serialize()
-    assert "Tech.resource_costs" in str(error.value.__cause__)
+    assert "Tech.attribute_cost" in str(error.value.__cause__)
 
 
 def test_unsupported_version():

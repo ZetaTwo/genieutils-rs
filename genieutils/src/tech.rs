@@ -17,10 +17,12 @@ pub struct ResearchResourceCost {
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ResearchLocation {
-    pub location_id: i16,
-    pub research_time: i16,
-    pub button_id: u8,
-    pub hot_key_id: i32,
+    /// The building that researches the tech
+    pub build_obj_id: i16,
+    /// Seconds needed to research the tech
+    pub research: i16,
+    pub button_location: u8,
+    pub hotkey_id: i32,
 }
 
 #[binrw]
@@ -28,48 +30,49 @@ pub struct ResearchLocation {
 #[bw(assert(version >= Version::Ver88 || research_locations.len() == 1, "version {} stores exactly one research location per tech, got {}", version, research_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Tech {
-    pub required_techs: (i16, i16, i16, i16, i16, i16),
-    pub resource_costs: (
+    pub pre_reqs: (i16, i16, i16, i16, i16, i16),
+    /// Originally `attribute`, `attribute_cost`, `attribute_used`
+    pub attribute_cost: (
         ResearchResourceCost,
         ResearchResourceCost,
         ResearchResourceCost,
     ),
-    pub required_tech_count: i16,
-    pub civ: i16,
-    pub full_tech_mode: i16,
+    pub pre_reqs_required: i16,
+    pub pre_req_civ: i16,
+    pub pre_req_civ_ignore_full_tech_flag: i16,
 
     #[br(temp, if(version < Version::Ver88))]
-    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.location_id))]
-    research_location: i16,
+    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.build_obj_id))]
+    build_obj_id: i16,
 
     /// 16 bits wide before 7.5
     #[br(parse_with = read_string_id, args(version >= Version::Ver75))]
     #[bw(write_with = write_string_id, args(version >= Version::Ver75))]
-    pub language_dll_name: i32,
+    pub string_id: i32,
 
     /// 16 bits wide before 7.5
     #[br(parse_with = read_string_id, args(version >= Version::Ver75))]
     #[bw(write_with = write_string_id, args(version >= Version::Ver75))]
-    pub language_dll_description: i32,
+    pub string_id2: i32,
 
     #[br(temp, if(version < Version::Ver88))]
-    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.research_time))]
-    research_time: i16,
+    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.research))]
+    research: i16,
 
-    pub effect_id: i16,
-    pub tech_type: i16,
-    pub icon_id: i16,
-
-    #[br(temp, if(version < Version::Ver88))]
-    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.button_id))]
-    button_id: u8,
-
-    pub language_dll_help: i32,
-    pub language_dll_tech_tree: i32,
+    pub effect: i16,
+    pub track: i16,
+    pub icon: i16,
 
     #[br(temp, if(version < Version::Ver88))]
-    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.hot_key_id))]
-    hot_key: i32,
+    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.button_location))]
+    button_location: u8,
+
+    pub help_string_id: i32,
+    pub help_page_id: i32,
+
+    #[br(temp, if(version < Version::Ver88))]
+    #[bw(if(version < Version::Ver88), calc = research_locations.first().map_or(0, |l| l.hotkey_id))]
+    hotkey_id: i32,
 
     pub name: DebugString,
 
@@ -84,10 +87,10 @@ pub struct Tech {
 
     /// Exactly one entry before 8.8
     #[br(if(version >= Version::Ver88, vec![ResearchLocation {
-        location_id: research_location,
-        research_time,
-        button_id,
-        hot_key_id: hot_key,
+        build_obj_id,
+        research,
+        button_location,
+        hotkey_id,
     }]))]
     #[br(count = research_location_count)]
     #[bw(if(version >= Version::Ver88))]
@@ -141,19 +144,19 @@ mod python {
     #[pyclass(name = "ResearchLocation", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyResearchLocation {
-        location_id: i16,
-        research_time: i16,
-        button_id: u8,
-        hot_key_id: i32,
+        build_obj_id: i16,
+        research: i16,
+        button_location: u8,
+        hotkey_id: i32,
     }
 
     impl_from_python!(
         ResearchLocation,
         PyResearchLocation {
-            location_id,
-            research_time,
-            button_id,
-            hot_key_id
+            build_obj_id,
+            research,
+            button_location,
+            hotkey_id
         }
     );
 
@@ -164,10 +167,10 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyResearchLocation {
-                location_id: self.location_id,
-                research_time: self.research_time,
-                button_id: self.button_id,
-                hot_key_id: self.hot_key_id,
+                build_obj_id: self.build_obj_id,
+                research: self.research,
+                button_location: self.button_location,
+                hotkey_id: self.hotkey_id,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -177,18 +180,18 @@ mod python {
     #[pyclass(name = "Tech", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyTech {
-        required_techs: (i16, i16, i16, i16, i16, i16),
-        resource_costs: Py<PyTuple>,
-        required_tech_count: i16,
-        civ: i16,
-        full_tech_mode: i16,
-        language_dll_name: i32,
-        language_dll_description: i32,
-        effect_id: i16,
-        tech_type: i16,
-        icon_id: i16,
-        language_dll_help: i32,
-        language_dll_tech_tree: i32,
+        pre_reqs: (i16, i16, i16, i16, i16, i16),
+        attribute_cost: Py<PyTuple>,
+        pre_reqs_required: i16,
+        pre_req_civ: i16,
+        pre_req_civ_ignore_full_tech_flag: i16,
+        string_id: i32,
+        string_id2: i32,
+        effect: i16,
+        track: i16,
+        icon: i16,
+        help_string_id: i32,
+        help_page_id: i32,
         name: Py<PyString>,
         repeatable: u8,
         research_locations: Py<PyList>,
@@ -197,18 +200,18 @@ mod python {
     impl_from_python!(
         Tech,
         PyTech {
-            required_techs,
-            resource_costs,
-            required_tech_count,
-            civ,
-            full_tech_mode,
-            language_dll_name,
-            language_dll_description,
-            effect_id,
-            tech_type,
-            icon_id,
-            language_dll_help,
-            language_dll_tech_tree,
+            pre_reqs,
+            attribute_cost,
+            pre_reqs_required,
+            pre_req_civ,
+            pre_req_civ_ignore_full_tech_flag,
+            string_id,
+            string_id2,
+            effect,
+            track,
+            icon,
+            help_string_id,
+            help_page_id,
             name,
             repeatable,
             research_locations
@@ -222,18 +225,18 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTech {
-                required_techs: self.required_techs,
-                resource_costs: self.resource_costs.into_pyobject(py)?.unbind(),
-                required_tech_count: self.required_tech_count,
-                civ: self.civ,
-                full_tech_mode: self.full_tech_mode,
-                language_dll_name: self.language_dll_name,
-                language_dll_description: self.language_dll_description,
-                effect_id: self.effect_id,
-                tech_type: self.tech_type,
-                icon_id: self.icon_id,
-                language_dll_help: self.language_dll_help,
-                language_dll_tech_tree: self.language_dll_tech_tree,
+                pre_reqs: self.pre_reqs,
+                attribute_cost: self.attribute_cost.into_pyobject(py)?.unbind(),
+                pre_reqs_required: self.pre_reqs_required,
+                pre_req_civ: self.pre_req_civ,
+                pre_req_civ_ignore_full_tech_flag: self.pre_req_civ_ignore_full_tech_flag,
+                string_id: self.string_id,
+                string_id2: self.string_id2,
+                effect: self.effect,
+                track: self.track,
+                icon: self.icon,
+                help_string_id: self.help_string_id,
+                help_page_id: self.help_page_id,
                 name: self.name.into_pyobject(py)?.unbind(),
                 repeatable: self.repeatable,
                 research_locations: self

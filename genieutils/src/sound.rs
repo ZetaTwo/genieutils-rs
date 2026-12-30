@@ -9,11 +9,11 @@ use serde::{Deserialize, Serialize};
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct SoundItem {
-    pub filename: DebugString,
+    pub name: DebugString,
     pub resource_id: i32,
-    pub probability: i16,
-    pub civilization: i16,
-    pub icon_set: i16,
+    pub percent: i16,
+    pub player_id: i16,
+    pub culture: i16,
 }
 
 #[binrw]
@@ -21,10 +21,10 @@ pub struct SoundItem {
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Sound {
     pub id: i16,
-    pub play_delay: i16,
+    pub play_at_update_count: i16,
     #[br(temp)]
-    #[bw(try_calc = items.len().try_into())]
-    item_size: i16,
+    #[bw(try_calc = sounds.len().try_into())]
+    sounds_size: i16,
     pub cache_time: i32,
 
     /// Stored since 7.1, 100 before that
@@ -32,8 +32,8 @@ pub struct Sound {
     #[bw(write_with = write_since, args(version, Version::Ver71, "total_probability", 100))]
     pub total_probability: i16,
 
-    #[br(count = item_size)]
-    pub items: Vec<SoundItem>,
+    #[br(count = sounds_size)]
+    pub sounds: Vec<SoundItem>,
 }
 
 #[cfg(feature = "pyo3")]
@@ -46,21 +46,21 @@ mod python {
     #[pyclass(name = "SoundItem", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PySoundItem {
-        pub filename: String,
+        pub name: String,
         pub resource_id: i32,
-        pub probability: i16,
-        pub civilization: i16,
-        pub icon_set: i16,
+        pub percent: i16,
+        pub player_id: i16,
+        pub culture: i16,
     }
 
     impl_from_python!(
         SoundItem,
         PySoundItem {
-            filename,
+            name,
             resource_id,
-            probability,
-            civilization,
-            icon_set
+            percent,
+            player_id,
+            culture
         }
     );
 
@@ -71,11 +71,11 @@ mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PySoundItem {
-                filename: self.filename.int_str,
+                name: self.name.int_str,
                 resource_id: self.resource_id,
-                probability: self.probability,
-                civilization: self.civilization,
-                icon_set: self.icon_set,
+                percent: self.percent,
+                player_id: self.player_id,
+                culture: self.culture,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -86,20 +86,20 @@ mod python {
     #[pyo3(get_all, set_all)]
     pub struct PySound {
         pub id: i16,
-        pub play_delay: i16,
+        pub play_at_update_count: i16,
         pub cache_time: i32,
         pub total_probability: i16,
-        pub items: Py<PyList>,
+        pub sounds: Py<PyList>,
     }
 
     impl_from_python!(
         Sound,
         PySound {
             id,
-            play_delay,
+            play_at_update_count,
             cache_time,
             total_probability,
-            items
+            sounds
         }
     );
 
@@ -111,10 +111,10 @@ mod python {
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PySound {
                 id: self.id,
-                play_delay: self.play_delay,
+                play_at_update_count: self.play_at_update_count,
                 cache_time: self.cache_time,
                 total_probability: self.total_probability,
-                items: self.items.into_pyobject(py)?.cast_into()?.unbind(),
+                sounds: self.sounds.into_pyobject(py)?.cast_into()?.unbind(),
             };
             Ok(Py::new(py, res)?.into_bound(py))
         }

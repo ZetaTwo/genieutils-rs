@@ -15,12 +15,12 @@ pub struct TerrainPassGraphic {
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[br(import(terrain_count: usize))]
-#[bw(assert(passable_buildable_dmg_multiplier.len() == terrain_pass_graphics.len(), "terrain restriciton lists lengths unmatched: {} != {}", passable_buildable_dmg_multiplier.len(), terrain_pass_graphics.len()))]
+#[bw(assert(passable_buildable_dmg_multiplier.len() == extra_terrain_info.len(), "terrain restriciton lists lengths unmatched: {} != {}", passable_buildable_dmg_multiplier.len(), extra_terrain_info.len()))]
 pub struct TerrainRestriction {
     #[br(count = terrain_count)]
     pub passable_buildable_dmg_multiplier: Vec<f32>,
     #[br(count = terrain_count)]
-    pub terrain_pass_graphics: Vec<TerrainPassGraphic>,
+    pub extra_terrain_info: Vec<TerrainPassGraphic>,
 }
 
 #[cfg(feature = "pyo3")]
@@ -71,14 +71,14 @@ pub mod python {
     #[pyo3(get_all, set_all)]
     pub struct PyTerrainRestriction {
         pub passable_buildable_dmg_multiplier: Py<PyList>,
-        pub terrain_pass_graphics: Py<PyList>,
+        pub extra_terrain_info: Py<PyList>,
     }
 
     impl_from_python!(
         TerrainRestriction,
         PyTerrainRestriction {
             passable_buildable_dmg_multiplier,
-            terrain_pass_graphics
+            extra_terrain_info
         }
     );
 
@@ -94,8 +94,8 @@ pub mod python {
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),
-                terrain_pass_graphics: self
-                    .terrain_pass_graphics
+                extra_terrain_info: self
+                    .extra_terrain_info
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),

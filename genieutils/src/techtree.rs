@@ -8,119 +8,120 @@ use crate::versions::Version;
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Common {
-    pub slots_used: i32,
-    pub unit_research: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
-    pub mode: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
+    pub number_preregs: i32,
+    pub id: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
+    /// Originally `type`
+    pub prereg_type: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct TechTreeAge {
-    pub id: i32,
-    pub status: u8,
+    pub age_id: i32,
+    pub age_status: u8,
 
     #[br(temp)]
-    #[bw(try_calc = buildings.len().try_into())]
-    buildings_count: u8,
-    #[br(count = buildings_count)]
-    pub buildings: Vec<i32>,
+    #[bw(try_calc = dependent_building_ids.len().try_into())]
+    dependent_building_ids_count: u8,
+    #[br(count = dependent_building_ids_count)]
+    pub dependent_building_ids: Vec<i32>,
 
     #[br(temp)]
-    #[bw(try_calc = units.len().try_into())]
-    units_count: u8,
-    #[br(count = units_count)]
-    pub units: Vec<i32>,
+    #[bw(try_calc = dependent_unit_ids.len().try_into())]
+    dependent_unit_ids_count: u8,
+    #[br(count = dependent_unit_ids_count)]
+    pub dependent_unit_ids: Vec<i32>,
 
     #[br(temp)]
-    #[bw(try_calc = techs.len().try_into())]
-    techs_count: u8,
-    #[br(count = techs_count)]
-    pub techs: Vec<i32>,
+    #[bw(try_calc = dependent_tech_ids.len().try_into())]
+    dependent_tech_ids_count: u8,
+    #[br(count = dependent_tech_ids_count)]
+    pub dependent_tech_ids: Vec<i32>,
 
-    pub common: Common,
+    pub age_preregs: Common,
     pub num_building_levels: u8,
-    pub buildings_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
-    pub group_length_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
-    pub max_age_length: u8,
-    pub line_mode: i32,
+    pub bld_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
+    pub grp_len_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
+    pub max_age_len: u8,
+    pub node_type: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct BuildingConnection {
-    pub id: i32,
-    pub status: u8,
+    pub building_id: i32,
+    pub building_status: u8,
     #[br(temp)]
-    #[bw(try_calc = buildings.len().try_into())]
-    buildings_count: u8,
-    #[br(count = buildings_count)]
-    pub buildings: Vec<i32>,
+    #[bw(try_calc = dependent_building_ids.len().try_into())]
+    dependent_building_ids_count: u8,
+    #[br(count = dependent_building_ids_count)]
+    pub dependent_building_ids: Vec<i32>,
 
     #[br(temp)]
-    #[bw(try_calc = units.len().try_into())]
-    units_count: u8,
-    #[br(count = units_count)]
-    pub units: Vec<i32>,
+    #[bw(try_calc = dependent_unit_ids.len().try_into())]
+    dependent_unit_ids_count: u8,
+    #[br(count = dependent_unit_ids_count)]
+    pub dependent_unit_ids: Vec<i32>,
 
     #[br(temp)]
-    #[bw(try_calc = techs.len().try_into())]
-    techs_count: u8,
-    #[br(count = techs_count)]
-    pub techs: Vec<i32>,
-    pub common: Common,
-    pub location_in_age: u8,
-    pub units_techs_total: (u8, u8, u8, u8, u8),
-    pub units_techs_first: (u8, u8, u8, u8, u8),
-    pub line_mode: i32,
-    pub enabling_research: i32,
+    #[bw(try_calc = dependent_tech_ids.len().try_into())]
+    dependent_tech_ids_count: u8,
+    #[br(count = dependent_tech_ids_count)]
+    pub dependent_tech_ids: Vec<i32>,
+    pub building_preregs: Common,
+    pub level_no: u8,
+    pub dep_units_tech_per_ages: (u8, u8, u8, u8, u8),
+    pub num_unit_tech_zones_per_ages: (u8, u8, u8, u8, u8),
+    pub node_type: i32,
+    pub inabling_tech_id: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct UnitConnection {
-    pub id: i32,
-    pub status: u8,
-    pub upper_building: i32,
-    pub common: Common,
-    pub vertical_line: i32,
+    pub unit_id: i32,
+    pub unit_status: u8,
+    pub build_from: i32,
+    pub unit_preregs: Common,
+    pub grp_id: i32,
     #[br(temp)]
-    #[bw(try_calc = units.len().try_into())]
-    units_count: u8,
-    #[br(count = units_count)]
-    pub units: Vec<i32>,
-    pub location_in_age: i32,
-    pub required_research: i32,
-    pub line_mode: i32,
-    pub enabling_research: i32,
+    #[bw(try_calc = dependent_unit_ids.len().try_into())]
+    dependent_unit_ids_count: u8,
+    #[br(count = dependent_unit_ids_count)]
+    pub dependent_unit_ids: Vec<i32>,
+    pub level_no: i32,
+    pub trigger_tech_id: i32,
+    pub node_type: i32,
+    pub inabling_tech_id: i32,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ResearchConnection {
-    pub id: i32,
-    pub status: u8,
-    pub upper_building: i32,
+    pub tech_id: i32,
+    pub tech_status: u8,
+    pub research_from: i32,
     #[br(temp)]
-    #[bw(try_calc = buildings.len().try_into())]
-    buildings_count: u8,
-    #[br(count = buildings_count)]
-    pub buildings: Vec<i32>,
+    #[bw(try_calc = dependent_building_ids.len().try_into())]
+    dependent_building_ids_count: u8,
+    #[br(count = dependent_building_ids_count)]
+    pub dependent_building_ids: Vec<i32>,
 
     #[br(temp)]
-    #[bw(try_calc = units.len().try_into())]
-    units_count: u8,
-    #[br(count = units_count)]
-    pub units: Vec<i32>,
+    #[bw(try_calc = dependent_units_ids.len().try_into())]
+    dependent_units_ids_count: u8,
+    #[br(count = dependent_units_ids_count)]
+    pub dependent_units_ids: Vec<i32>,
 
     #[br(temp)]
-    #[bw(try_calc = techs.len().try_into())]
-    techs_count: u8,
-    #[br(count = techs_count)]
-    pub techs: Vec<i32>,
-    pub common: Common,
-    pub vertical_line: i32,
-    pub location_in_age: i32,
-    pub line_mode: i32,
+    #[bw(try_calc = dependent_tech_ids.len().try_into())]
+    dependent_tech_ids_count: u8,
+    #[br(count = dependent_tech_ids_count)]
+    pub dependent_tech_ids: Vec<i32>,
+    pub tech_preregs: Common,
+    pub grp_id: i32,
+    pub level_no: i32,
+    pub node_type: i32,
 }
 
 #[binrw]
@@ -131,28 +132,28 @@ pub struct TechTree {
     #[bw(try_calc = tech_tree_ages.len().try_into())]
     age_count: u8,
     #[br(temp)]
-    #[bw(try_calc = building_connections.len().try_into())]
+    #[bw(try_calc = tech_tree_buildings.len().try_into())]
     building_count: u8,
     #[br(temp, if(version < Version::Ver89))]
-    #[bw(if(version < Version::Ver89), try_calc = unit_connections.len().try_into())]
+    #[bw(if(version < Version::Ver89), try_calc = tech_tree_units.len().try_into())]
     unit_count_u8: u8,
     #[br(temp, if(version >= Version::Ver89))]
-    #[bw(if(version >= Version::Ver89), try_calc = unit_connections.len().try_into())]
+    #[bw(if(version >= Version::Ver89), try_calc = tech_tree_units.len().try_into())]
     unit_count_u16: u16,
     #[br(temp)]
-    #[bw(try_calc = research_connections.len().try_into())]
+    #[bw(try_calc = tech_tree_techs.len().try_into())]
     research_count: u8,
 
-    pub total_unit_tech_groups: i32,
+    pub number_grps: i32,
 
     #[br(count = age_count)]
     pub tech_tree_ages: Vec<TechTreeAge>,
     #[br(count = building_count)]
-    pub building_connections: Vec<BuildingConnection>,
+    pub tech_tree_buildings: Vec<BuildingConnection>,
     #[br(count = unit_count_u16.max(unit_count_u8.into()))]
-    pub unit_connections: Vec<UnitConnection>,
+    pub tech_tree_units: Vec<UnitConnection>,
     #[br(count = research_count)]
-    pub research_connections: Vec<ResearchConnection>,
+    pub tech_tree_techs: Vec<ResearchConnection>,
 }
 
 #[cfg(feature = "pyo3")]
@@ -169,17 +170,17 @@ pub mod python {
     #[pyclass(name = "Common", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyCommon {
-        pub slots_used: i32,
-        pub unit_research: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
-        pub mode: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
+        pub number_preregs: i32,
+        pub id: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
+        pub prereg_type: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
     }
 
     impl_from_python!(
         Common,
         PyCommon {
-            slots_used,
-            unit_research,
-            mode
+            number_preregs,
+            id,
+            prereg_type
         }
     );
 
@@ -190,9 +191,9 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyCommon {
-                slots_used: self.slots_used,
-                unit_research: self.unit_research,
-                mode: self.mode,
+                number_preregs: self.number_preregs,
+                id: self.id,
+                prereg_type: self.prereg_type,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -201,33 +202,33 @@ pub mod python {
     #[pyclass(name = "TechTreeAge", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyTechTreeAge {
-        id: i32,
-        status: u8,
-        buildings: Py<PyList>,
-        units: Py<PyList>,
-        techs: Py<PyList>,
-        common: Py<PyCommon>,
+        age_id: i32,
+        age_status: u8,
+        dependent_building_ids: Py<PyList>,
+        dependent_unit_ids: Py<PyList>,
+        dependent_tech_ids: Py<PyList>,
+        age_preregs: Py<PyCommon>,
         num_building_levels: u8,
-        buildings_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
-        group_length_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
-        max_age_length: u8,
-        line_mode: i32,
+        bld_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
+        grp_len_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
+        max_age_len: u8,
+        node_type: i32,
     }
 
     impl_from_python!(
         TechTreeAge,
         PyTechTreeAge {
-            id,
-            status,
-            buildings,
-            units,
-            techs,
-            common,
+            age_id,
+            age_status,
+            dependent_building_ids,
+            dependent_unit_ids,
+            dependent_tech_ids,
+            age_preregs,
             num_building_levels,
-            buildings_per_zone,
-            group_length_per_zone,
-            max_age_length,
-            line_mode
+            bld_per_zone,
+            grp_len_per_zone,
+            max_age_len,
+            node_type
         }
     );
     impl<'py> IntoPyObject<'py> for TechTreeAge {
@@ -237,17 +238,29 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTechTreeAge {
-                id: self.id,
-                status: self.status,
-                buildings: self.buildings.into_pyobject(py)?.cast_into()?.unbind(),
-                units: self.units.into_pyobject(py)?.cast_into()?.unbind(),
-                techs: self.techs.into_pyobject(py)?.cast_into()?.unbind(),
-                common: self.common.into_pyobject(py)?.unbind(),
+                age_id: self.age_id,
+                age_status: self.age_status,
+                dependent_building_ids: self
+                    .dependent_building_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                dependent_unit_ids: self
+                    .dependent_unit_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                dependent_tech_ids: self
+                    .dependent_tech_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                age_preregs: self.age_preregs.into_pyobject(py)?.unbind(),
                 num_building_levels: self.num_building_levels,
-                buildings_per_zone: self.buildings_per_zone,
-                group_length_per_zone: self.group_length_per_zone,
-                max_age_length: self.max_age_length,
-                line_mode: self.line_mode,
+                bld_per_zone: self.bld_per_zone,
+                grp_len_per_zone: self.grp_len_per_zone,
+                max_age_len: self.max_age_len,
+                node_type: self.node_type,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -256,33 +269,33 @@ pub mod python {
     #[pyclass(name = "BuildingConnection", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyBuildingConnection {
-        id: i32,
-        status: u8,
-        buildings: Py<PyList>,
-        units: Py<PyList>,
-        techs: Py<PyList>,
-        common: Py<PyCommon>,
-        location_in_age: u8,
-        units_techs_total: (u8, u8, u8, u8, u8),
-        units_techs_first: (u8, u8, u8, u8, u8),
-        line_mode: i32,
-        enabling_research: i32,
+        building_id: i32,
+        building_status: u8,
+        dependent_building_ids: Py<PyList>,
+        dependent_unit_ids: Py<PyList>,
+        dependent_tech_ids: Py<PyList>,
+        building_preregs: Py<PyCommon>,
+        level_no: u8,
+        dep_units_tech_per_ages: (u8, u8, u8, u8, u8),
+        num_unit_tech_zones_per_ages: (u8, u8, u8, u8, u8),
+        node_type: i32,
+        inabling_tech_id: i32,
     }
 
     impl_from_python!(
         BuildingConnection,
         PyBuildingConnection {
-            id,
-            status,
-            buildings,
-            units,
-            techs,
-            common,
-            location_in_age,
-            units_techs_total,
-            units_techs_first,
-            line_mode,
-            enabling_research
+            building_id,
+            building_status,
+            dependent_building_ids,
+            dependent_unit_ids,
+            dependent_tech_ids,
+            building_preregs,
+            level_no,
+            dep_units_tech_per_ages,
+            num_unit_tech_zones_per_ages,
+            node_type,
+            inabling_tech_id
         }
     );
     impl<'py> IntoPyObject<'py> for BuildingConnection {
@@ -292,17 +305,29 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyBuildingConnection {
-                id: self.id,
-                status: self.status,
-                buildings: self.buildings.into_pyobject(py)?.cast_into()?.unbind(),
-                units: self.units.into_pyobject(py)?.cast_into()?.unbind(),
-                techs: self.techs.into_pyobject(py)?.cast_into()?.unbind(),
-                common: self.common.into_pyobject(py)?.unbind(),
-                location_in_age: self.location_in_age,
-                units_techs_total: self.units_techs_total,
-                units_techs_first: self.units_techs_first,
-                line_mode: self.line_mode,
-                enabling_research: self.enabling_research,
+                building_id: self.building_id,
+                building_status: self.building_status,
+                dependent_building_ids: self
+                    .dependent_building_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                dependent_unit_ids: self
+                    .dependent_unit_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                dependent_tech_ids: self
+                    .dependent_tech_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                building_preregs: self.building_preregs.into_pyobject(py)?.unbind(),
+                level_no: self.level_no,
+                dep_units_tech_per_ages: self.dep_units_tech_per_ages,
+                num_unit_tech_zones_per_ages: self.num_unit_tech_zones_per_ages,
+                node_type: self.node_type,
+                inabling_tech_id: self.inabling_tech_id,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -311,31 +336,31 @@ pub mod python {
     #[pyclass(name = "UnitConnection", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyUnitConnection {
-        id: i32,
-        status: u8,
-        upper_building: i32,
-        common: Py<PyCommon>,
-        vertical_line: i32,
-        units: Py<PyList>,
-        location_in_age: i32,
-        required_research: i32,
-        line_mode: i32,
-        enabling_research: i32,
+        unit_id: i32,
+        unit_status: u8,
+        build_from: i32,
+        unit_preregs: Py<PyCommon>,
+        grp_id: i32,
+        dependent_unit_ids: Py<PyList>,
+        level_no: i32,
+        trigger_tech_id: i32,
+        node_type: i32,
+        inabling_tech_id: i32,
     }
 
     impl_from_python!(
         UnitConnection,
         PyUnitConnection {
-            id,
-            status,
-            upper_building,
-            common,
-            vertical_line,
-            units,
-            location_in_age,
-            required_research,
-            line_mode,
-            enabling_research
+            unit_id,
+            unit_status,
+            build_from,
+            unit_preregs,
+            grp_id,
+            dependent_unit_ids,
+            level_no,
+            trigger_tech_id,
+            node_type,
+            inabling_tech_id
         }
     );
     impl<'py> IntoPyObject<'py> for UnitConnection {
@@ -345,16 +370,20 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyUnitConnection {
-                id: self.id,
-                status: self.status,
-                upper_building: self.upper_building,
-                common: self.common.into_pyobject(py)?.unbind(),
-                vertical_line: self.vertical_line,
-                units: self.units.into_pyobject(py)?.cast_into()?.unbind(),
-                location_in_age: self.location_in_age,
-                required_research: self.required_research,
-                line_mode: self.line_mode,
-                enabling_research: self.enabling_research,
+                unit_id: self.unit_id,
+                unit_status: self.unit_status,
+                build_from: self.build_from,
+                unit_preregs: self.unit_preregs.into_pyobject(py)?.unbind(),
+                grp_id: self.grp_id,
+                dependent_unit_ids: self
+                    .dependent_unit_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                level_no: self.level_no,
+                trigger_tech_id: self.trigger_tech_id,
+                node_type: self.node_type,
+                inabling_tech_id: self.inabling_tech_id,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -363,31 +392,31 @@ pub mod python {
     #[pyclass(name = "ResearchConnection", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyResearchConnection {
-        id: i32,
-        status: u8,
-        upper_building: i32,
-        buildings: Py<PyList>,
-        units: Py<PyList>,
-        techs: Py<PyList>,
-        common: Py<PyCommon>,
-        vertical_line: i32,
-        location_in_age: i32,
-        line_mode: i32,
+        tech_id: i32,
+        tech_status: u8,
+        research_from: i32,
+        dependent_building_ids: Py<PyList>,
+        dependent_units_ids: Py<PyList>,
+        dependent_tech_ids: Py<PyList>,
+        tech_preregs: Py<PyCommon>,
+        grp_id: i32,
+        level_no: i32,
+        node_type: i32,
     }
 
     impl_from_python!(
         ResearchConnection,
         PyResearchConnection {
-            id,
-            status,
-            upper_building,
-            buildings,
-            units,
-            techs,
-            common,
-            vertical_line,
-            location_in_age,
-            line_mode
+            tech_id,
+            tech_status,
+            research_from,
+            dependent_building_ids,
+            dependent_units_ids,
+            dependent_tech_ids,
+            tech_preregs,
+            grp_id,
+            level_no,
+            node_type
         }
     );
     impl<'py> IntoPyObject<'py> for ResearchConnection {
@@ -397,16 +426,28 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyResearchConnection {
-                id: self.id,
-                status: self.status,
-                upper_building: self.upper_building,
-                buildings: self.buildings.into_pyobject(py)?.cast_into()?.unbind(),
-                units: self.units.into_pyobject(py)?.cast_into()?.unbind(),
-                techs: self.techs.into_pyobject(py)?.cast_into()?.unbind(),
-                common: self.common.into_pyobject(py)?.unbind(),
-                vertical_line: self.vertical_line,
-                location_in_age: self.location_in_age,
-                line_mode: self.line_mode,
+                tech_id: self.tech_id,
+                tech_status: self.tech_status,
+                research_from: self.research_from,
+                dependent_building_ids: self
+                    .dependent_building_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                dependent_units_ids: self
+                    .dependent_units_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                dependent_tech_ids: self
+                    .dependent_tech_ids
+                    .into_pyobject(py)?
+                    .cast_into()?
+                    .unbind(),
+                tech_preregs: self.tech_preregs.into_pyobject(py)?.unbind(),
+                grp_id: self.grp_id,
+                level_no: self.level_no,
+                node_type: self.node_type,
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
@@ -415,21 +456,21 @@ pub mod python {
     #[pyclass(name = "TechTree", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyTechTree {
-        pub total_unit_tech_groups: i32,
+        pub number_grps: i32,
         pub tech_tree_ages: Py<PyList>,
-        pub building_connections: Py<PyList>,
-        pub unit_connections: Py<PyList>,
-        pub research_connections: Py<PyList>,
+        pub tech_tree_buildings: Py<PyList>,
+        pub tech_tree_units: Py<PyList>,
+        pub tech_tree_techs: Py<PyList>,
     }
 
     impl_from_python!(
         TechTree,
         PyTechTree {
-            total_unit_tech_groups,
+            number_grps,
             tech_tree_ages,
-            building_connections,
-            unit_connections,
-            research_connections
+            tech_tree_buildings,
+            tech_tree_units,
+            tech_tree_techs
         }
     );
     impl<'py> IntoPyObject<'py> for TechTree {
@@ -439,20 +480,20 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTechTree {
-                total_unit_tech_groups: self.total_unit_tech_groups,
+                number_grps: self.number_grps,
                 tech_tree_ages: self.tech_tree_ages.into_pyobject(py)?.cast_into()?.unbind(),
-                building_connections: self
-                    .building_connections
+                tech_tree_buildings: self
+                    .tech_tree_buildings
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),
-                unit_connections: self
-                    .unit_connections
+                tech_tree_units: self
+                    .tech_tree_units
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),
-                research_connections: self
-                    .research_connections
+                tech_tree_techs: self
+                    .tech_tree_techs
                     .into_pyobject(py)?
                     .cast_into()?
                     .unbind(),

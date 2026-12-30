@@ -11,12 +11,12 @@ use crate::versions::Version;
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct TaskList {
     #[br(temp)]
-    #[bw(try_calc = task_list.len().try_into())]
-    task_count: i16,
+    #[bw(try_calc = list.len().try_into())]
+    list_size: i16,
 
-    #[br(count = task_count, args { inner: (version,) })]
+    #[br(count = list_size, args { inner: (version,) })]
     #[bw(args(version,))]
-    pub task_list: Vec<Task>,
+    pub list: Vec<Task>,
 }
 
 #[binrw]
@@ -44,10 +44,10 @@ pub mod python {
     #[pyclass(name = "TaskList", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
     pub struct PyTaskList {
-        task_list: Py<PyList>,
+        list: Py<PyList>,
     }
 
-    impl_from_python!(TaskList, PyTaskList { task_list });
+    impl_from_python!(TaskList, PyTaskList { list });
 
     impl<'py> IntoPyObject<'py> for TaskList {
         type Target = PyTaskList;
@@ -56,7 +56,7 @@ pub mod python {
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
             let res = PyTaskList {
-                task_list: self.task_list.into_pyobject(py)?.cast_into()?.unbind(),
+                list: self.list.into_pyobject(py)?.cast_into()?.unbind(),
             };
 
             Ok(Py::new(py, res)?.into_bound(py))
