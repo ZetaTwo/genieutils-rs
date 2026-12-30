@@ -28,6 +28,24 @@ def test_edit_survives_roundtrip(decompressed):
     assert edited.techs[22].research_locations[0].research_time == 42
 
 
+def test_tech_tree_lists_can_be_edited_in_place(decompressed):
+    datfile = DatFile.parse(decompressed)
+    tree = datfile.tech_tree
+    groups = tree.tech_tree_ages, tree.building_connections, tree.research_connections
+    for group in groups:
+        for values in (group[0].buildings, group[0].units, group[0].techs):
+            values.append(5)
+    tree.unit_connections[0].units.append(5)
+
+    tree = DatFile.parse(datfile.serialize()).tech_tree
+
+    groups = tree.tech_tree_ages, tree.building_connections, tree.research_connections
+    for group in groups:
+        for values in (group[0].buildings, group[0].units, group[0].techs):
+            assert values[-1] == 5
+    assert tree.unit_connections[0].units[-1] == 5
+
+
 def test_other_objects_with_the_same_attributes_can_be_saved(decompressed):
     datfile = DatFile.parse(decompressed)
     colours = datfile.player_colours

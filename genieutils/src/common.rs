@@ -182,7 +182,6 @@ pub(crate) mod python {
         f32,
         Option<i32>,
         Option<f32>,
-        Vec<i32>,
         (u8, u8),
         (u8, u8, u8),
         (u8, u8, u8, u8, u8),
