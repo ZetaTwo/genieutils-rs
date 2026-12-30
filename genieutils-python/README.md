@@ -1,19 +1,23 @@
 # Genieutils-RS Python Bindings
 
+See the [main README](../README.md) for installation and usage.
+
 ## Performance
 
-```
-$ /usr/bin/time -v python test/test_basic.py
-Round-trip works: True, parsing: 1.06s, serializing: 2.05s, total: 3.11s
-Round-trip works: True, parsing: 1.10s, serializing: 1.46s, total: 2.56s
-Round-trip works: True, parsing: 0.49s, serializing: 1.45s, total: 1.94s
-...
-Maximum resident set size (kbytes): 724788
+Compared with genieutils-py 0.1.2, on Python 3.14 and an Intel Core Ultra 7 268V under WSL2, in December 2026.
+Times are the median of three round trips in one process, and parsing includes decompression.
 
-$ /usr/bin/time -v python test/test_compare.py 
-Round-trip works: True, parsing: 13.13s, serializing: 4.89s, total: 18.02s
-Round-trip works: True, parsing: 15.68s, serializing: 4.67s, total: 20.35s
-Round-trip works: True, parsing: 14.08s, serializing: 4.74s, total: 18.82s
-...
-Maximum resident set size (kbytes): 1413852
+| Dat file | Library | Parsing | Serializing | Total | Peak memory |
+|---|---|---|---|---|---|
+| 8.9 (2026) | genieutils-rs | 0.82 s | 1.44 s | 2.38 s | 1.2 GB |
+| | genieutils-py | 5.49 s | 2.01 s | 7.49 s | 2.2 GB |
+| 7.8 (2024) | genieutils-rs | 0.54 s | 0.99 s | 1.57 s | 0.8 GB |
+| | genieutils-py | 3.41 s | 1.25 s | 4.70 s | 1.5 GB |
+
+To run it yourself, put an `empires2_x2_p1.dat` in `test/` and run:
+
+```shell
+uv sync --group compare
+/usr/bin/time -v uv run --no-sync python test/test_basic.py
+/usr/bin/time -v uv run --no-sync python test/test_compare.py
 ```
