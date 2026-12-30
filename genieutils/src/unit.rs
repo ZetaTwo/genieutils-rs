@@ -4,12 +4,12 @@ use binrw::binrw;
 use serde::{Deserialize, Serialize};
 
 use crate::common::{read_string_id, write_since, write_string_id, DebugString, UnitType};
-use crate::task::Task;
+use crate::task::RgeTask;
 use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct ResourceStorage {
+pub struct AttributeHeld {
     pub storage_type: i16,
     pub amount: f32,
     pub flag: u8,
@@ -17,7 +17,7 @@ pub struct ResourceStorage {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct DamageGraphic {
+pub struct RgeDamageSpriteInfo {
     pub sprite: i16,
     pub damage_percent: u8,
     /// The game writes `damage_percent` as 16 bits, so this holds a stray copy of `apply_mode`
@@ -29,7 +29,7 @@ pub struct DamageGraphic {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct DeadFish {
+pub struct RgeMasterMovingObject {
     pub move_sprite: i16,
     pub run_sprite: i16,
     pub turn_speed: f32,
@@ -65,7 +65,7 @@ fn fixed_drop_sites(version: Version) -> i16 {
 #[bw(assert(version >= Version::Ver78 || drop_site.len() == fixed_drop_sites(version) as usize, "version {} stores exactly {} drop sites per unit, got {}", version, fixed_drop_sites(version), drop_site.len()))]
 #[bw(assert(version >= Version::Ver72 || tasks.is_empty(), "version {} does not store tasks per unit", version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Bird {
+pub struct RgeMasterActionObject {
     pub default_task: i16,
     pub search_radius: f32,
     pub work_rate: f32,
@@ -95,12 +95,12 @@ pub struct Bird {
     /// Stored since 7.2, see [`crate::UnitHeaders`] for earlier versions
     #[br(count = tasks_size, args { inner: (version,) })]
     #[bw(args(version,))]
-    pub tasks: Vec<Task>,
+    pub tasks: Vec<RgeTask>,
 }
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct AttackOrArmor {
+pub struct RgeArmorWeaponInfo {
     /// Originally `type`
     pub armor_weapon_type: i16,
     pub value: i16,
@@ -109,7 +109,7 @@ pub struct AttackOrArmor {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Type50 {
+pub struct RgeMasterCombatObject {
     pub base_armor: i16,
 
     #[br(temp)]
@@ -117,14 +117,14 @@ pub struct Type50 {
     weapon_count: i16,
 
     #[br(count = weapon_count)]
-    pub weapon: Vec<AttackOrArmor>,
+    pub weapon: Vec<RgeArmorWeaponInfo>,
 
     #[br(temp)]
     #[bw(try_calc = armor.len().try_into())]
     armor_count: i16,
 
     #[br(count = armor_count)]
-    pub armor: Vec<AttackOrArmor>,
+    pub armor: Vec<RgeArmorWeaponInfo>,
 
     pub defense_terrain_bonus: i16,
 
@@ -184,7 +184,7 @@ pub struct Type50 {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Projectile {
+pub struct RgeMasterMissileObject {
     pub missile_type: u8,
     pub targetting_type: u8,
     pub missile_hit_info: u8,
@@ -194,7 +194,7 @@ pub struct Projectile {
 }
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct ResourceCost {
+pub struct AttributeCost {
     pub cost_type: i16,
     pub amount: i16,
     pub flag: i16,
@@ -208,7 +208,7 @@ pub struct TrainLocation {
     pub id_of_building_obj: i16,
     pub button_location: u8,
 
-    /// Stored since 8.7, 16_000 before that, see [`Unit::hotkey_id`] for those versions
+    /// Stored since 8.7, 16_000 before that, see [`RgeMasterStaticObject::hotkey_id`] for those versions
     #[br(if(version >= Version::Ver87, 16_000))]
     #[bw(write_with = write_since, args(version, Version::Ver87, "hotkey_id", 16_000))]
     pub hotkey_id: i32,
@@ -218,8 +218,8 @@ pub struct TrainLocation {
 #[brw(import(version: Version))]
 #[bw(assert(version >= Version::Ver86 || train_locations.len() == 1, "version {} stores exactly one train location per unit, got {}", version, train_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Creatable {
-    pub build_inventory: (ResourceCost, ResourceCost, ResourceCost),
+pub struct TribeMasterCombatObject {
+    pub build_inventory: (AttributeCost, AttributeCost, AttributeCost),
 
     #[br(temp, if(version >= Version::Ver86, 1))]
     #[bw(if(version >= Version::Ver86), try_calc = train_locations.len().try_into())]
@@ -352,7 +352,7 @@ pub struct BuildingAnnex {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Building {
+pub struct TribeMasterBuildingObject {
     pub construction_sprite: i16,
     pub snow_sprite: i16,
 
@@ -398,9 +398,9 @@ pub struct Building {
     pub pillage_attr: (u8, u8, u8, u8, u8, u8),
 }
 
-/// Unit types are cumulative, except for AoeTrees which has none of the optional sections
+/// Unit types are cumulative, except for TribeTreeOld which has none of the optional sections
 fn has_section(unit_type: u8, first_type: UnitType) -> bool {
-    unit_type >= first_type && unit_type != UnitType::AoeTrees
+    unit_type >= first_type && unit_type != UnitType::TribeTreeOld
 }
 
 #[binrw]
@@ -408,7 +408,7 @@ fn has_section(unit_type: u8, first_type: UnitType) -> bool {
 #[bw(import(version: Version))]
 #[bw(assert(hotkey_id.is_some() == (version < Version::Ver87), "unit {}: hotkey_id must be set before version 8.7, and in the train locations instead since then, but the version is {}", id, version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Unit {
+pub struct RgeMasterStaticObject {
     pub master_type: u8,
     pub id: i16,
 
@@ -487,14 +487,14 @@ pub struct Unit {
     pub scenario_triggers_1: i32,
     pub scenario_triggers_2: i32,
     /// Originally `attribute_type_held`, `attribute_amount_held`, `attribute_flag`
-    pub attribute_held: (ResourceStorage, ResourceStorage, ResourceStorage),
+    pub attribute_held: (AttributeHeld, AttributeHeld, AttributeHeld),
 
     #[br(temp)]
     #[bw(try_calc = damage_sprites.len().try_into())]
     damage_sprites_size: u8,
 
     #[br(count = damage_sprites_size)]
-    pub damage_sprites: Vec<DamageGraphic>,
+    pub damage_sprites: Vec<RgeDamageSpriteInfo>,
 
     pub selected_sound: i16,
     pub death_sound: i16,
@@ -508,56 +508,56 @@ pub struct Unit {
     pub copy_id: i16,
     pub base_id: i16,
 
-    #[br(if(has_section(master_type, UnitType::Flag)))]
-    #[bw(if(has_section(*master_type, UnitType::Flag)))]
+    #[br(if(has_section(master_type, UnitType::Animated)))]
+    #[bw(if(has_section(*master_type, UnitType::Animated)))]
     pub speed: Option<f32>,
 
-    #[br(if(has_section(master_type, UnitType::DeadFish)))]
-    #[bw(if(has_section(*master_type, UnitType::DeadFish)))]
+    #[br(if(has_section(master_type, UnitType::Moving)))]
+    #[bw(if(has_section(*master_type, UnitType::Moving)))]
     #[brw(args(version))]
-    pub moving: Option<DeadFish>,
+    pub moving: Option<RgeMasterMovingObject>,
 
-    #[br(if(has_section(master_type, UnitType::Bird)))]
-    #[bw(if(has_section(*master_type, UnitType::Bird)))]
+    #[br(if(has_section(master_type, UnitType::Action)))]
+    #[bw(if(has_section(*master_type, UnitType::Action)))]
     #[bw(args(version))]
     #[br(args(version))]
-    pub action: Option<Bird>,
+    pub action: Option<RgeMasterActionObject>,
 
-    #[br(if(has_section(master_type, UnitType::Combatant)))]
-    #[bw(if(has_section(*master_type, UnitType::Combatant)))]
+    #[br(if(has_section(master_type, UnitType::Combat)))]
+    #[bw(if(has_section(*master_type, UnitType::Combat)))]
     #[brw(args(version))]
-    pub combat: Option<Type50>,
+    pub combat: Option<RgeMasterCombatObject>,
 
-    #[br(if(master_type == UnitType::Projectile))]
-    #[bw(if(*master_type == UnitType::Projectile))]
-    pub missile: Option<Projectile>,
+    #[br(if(master_type == UnitType::Missile))]
+    #[bw(if(*master_type == UnitType::Missile))]
+    pub missile: Option<RgeMasterMissileObject>,
 
-    #[br(if(has_section(master_type, UnitType::Creatable)))]
-    #[bw(if(has_section(*master_type, UnitType::Creatable)))]
+    #[br(if(has_section(master_type, UnitType::TribeCombat)))]
+    #[bw(if(has_section(*master_type, UnitType::TribeCombat)))]
     #[brw(args(version))]
-    pub tribe_combat: Option<Creatable>,
+    pub tribe_combat: Option<TribeMasterCombatObject>,
 
-    #[br(if(master_type == UnitType::Building))]
-    #[bw(if(*master_type == UnitType::Building))]
+    #[br(if(master_type == UnitType::TribeBuilding))]
+    #[bw(if(*master_type == UnitType::TribeBuilding))]
     #[brw(args(version))]
-    pub tribe_building: Option<Building>,
+    pub tribe_building: Option<TribeMasterBuildingObject>,
 }
 
 #[cfg(feature = "pyo3")]
 mod python {
-    use super::AttackOrArmor;
-    use super::Bird;
-    use super::Building;
+    use super::AttributeCost;
+    use super::AttributeHeld;
     use super::BuildingAnnex;
-    use super::Creatable;
-    use super::DamageGraphic;
-    use super::DeadFish;
-    use super::Projectile;
-    use super::ResourceCost;
-    use super::ResourceStorage;
+    use super::RgeArmorWeaponInfo;
+    use super::RgeDamageSpriteInfo;
+    use super::RgeMasterActionObject;
+    use super::RgeMasterCombatObject;
+    use super::RgeMasterMissileObject;
+    use super::RgeMasterMovingObject;
+    use super::RgeMasterStaticObject;
     use super::TrainLocation;
-    use super::Type50;
-    use super::Unit;
+    use super::TribeMasterBuildingObject;
+    use super::TribeMasterCombatObject;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyAny;
@@ -565,30 +565,30 @@ mod python {
     use pyo3::types::PyString;
     use pyo3::types::PyTuple;
 
-    #[pyclass(name = "ResourceStorage", module = "genieutils_rspy")]
+    #[pyclass(name = "AttributeHeld", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyResourceStorage {
+    pub struct PyAttributeHeld {
         storage_type: i16,
         amount: f32,
         flag: u8,
     }
 
     impl_from_python!(
-        ResourceStorage,
-        PyResourceStorage {
+        AttributeHeld,
+        PyAttributeHeld {
             storage_type,
             amount,
             flag
         }
     );
 
-    impl<'py> IntoPyObject<'py> for ResourceStorage {
-        type Target = PyResourceStorage;
+    impl<'py> IntoPyObject<'py> for AttributeHeld {
+        type Target = PyAttributeHeld;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyResourceStorage {
+            let res = PyAttributeHeld {
                 storage_type: self.storage_type,
                 amount: self.amount,
                 flag: self.flag,
@@ -598,10 +598,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "DamageGraphic", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeDamageSpriteInfo", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyDamageGraphic {
+    pub struct PyRgeDamageSpriteInfo {
         sprite: i16,
         damage_percent: u8,
         padding: u8,
@@ -609,8 +609,8 @@ mod python {
     }
 
     impl_from_python!(
-        DamageGraphic,
-        PyDamageGraphic {
+        RgeDamageSpriteInfo,
+        PyRgeDamageSpriteInfo {
             sprite,
             damage_percent,
             padding,
@@ -618,13 +618,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for DamageGraphic {
-        type Target = PyDamageGraphic;
+    impl<'py> IntoPyObject<'py> for RgeDamageSpriteInfo {
+        type Target = PyRgeDamageSpriteInfo;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyDamageGraphic {
+            let res = PyRgeDamageSpriteInfo {
                 sprite: self.sprite,
                 damage_percent: self.damage_percent,
                 padding: self.padding,
@@ -635,10 +635,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "DeadFish", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMasterMovingObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyDeadFish {
+    pub struct PyRgeMasterMovingObject {
         move_sprite: i16,
         run_sprite: i16,
         turn_speed: f32,
@@ -656,8 +656,8 @@ mod python {
     }
 
     impl_from_python!(
-        DeadFish,
-        PyDeadFish {
+        RgeMasterMovingObject,
+        PyRgeMasterMovingObject {
             move_sprite,
             run_sprite,
             turn_speed,
@@ -675,13 +675,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for DeadFish {
-        type Target = PyDeadFish;
+    impl<'py> IntoPyObject<'py> for RgeMasterMovingObject {
+        type Target = PyRgeMasterMovingObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyDeadFish {
+            let res = PyRgeMasterMovingObject {
                 move_sprite: self.move_sprite,
                 run_sprite: self.run_sprite,
                 turn_speed: self.turn_speed,
@@ -702,10 +702,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Bird", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMasterActionObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyBird {
+    pub struct PyRgeMasterActionObject {
         default_task: i16,
         search_radius: f32,
         work_rate: f32,
@@ -720,8 +720,8 @@ mod python {
     }
 
     impl_from_python!(
-        Bird,
-        PyBird {
+        RgeMasterActionObject,
+        PyRgeMasterActionObject {
             default_task,
             search_radius,
             work_rate,
@@ -736,13 +736,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Bird {
-        type Target = PyBird;
+    impl<'py> IntoPyObject<'py> for RgeMasterActionObject {
+        type Target = PyRgeMasterActionObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyBird {
+            let res = PyRgeMasterActionObject {
                 default_task: self.default_task,
                 search_radius: self.search_radius,
                 work_rate: self.work_rate,
@@ -760,29 +760,29 @@ mod python {
         }
     }
 
-    #[pyclass(name = "AttackOrArmor", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeArmorWeaponInfo", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyAttackOrArmor {
+    pub struct PyRgeArmorWeaponInfo {
         armor_weapon_type: i16,
         value: i16,
     }
 
     impl_from_python!(
-        AttackOrArmor,
-        PyAttackOrArmor {
+        RgeArmorWeaponInfo,
+        PyRgeArmorWeaponInfo {
             armor_weapon_type,
             value
         }
     );
 
-    impl<'py> IntoPyObject<'py> for AttackOrArmor {
-        type Target = PyAttackOrArmor;
+    impl<'py> IntoPyObject<'py> for RgeArmorWeaponInfo {
+        type Target = PyRgeArmorWeaponInfo;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyAttackOrArmor {
+            let res = PyRgeArmorWeaponInfo {
                 armor_weapon_type: self.armor_weapon_type,
                 value: self.value,
             };
@@ -791,10 +791,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Type50", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMasterCombatObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyType50 {
+    pub struct PyRgeMasterCombatObject {
         base_armor: i16,
         weapon: Py<PyList>,
         armor: Py<PyList>,
@@ -825,8 +825,8 @@ mod python {
     }
 
     impl_from_python!(
-        Type50,
-        PyType50 {
+        RgeMasterCombatObject,
+        PyRgeMasterCombatObject {
             base_armor,
             weapon,
             armor,
@@ -857,13 +857,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Type50 {
-        type Target = PyType50;
+    impl<'py> IntoPyObject<'py> for RgeMasterCombatObject {
+        type Target = PyRgeMasterCombatObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyType50 {
+            let res = PyRgeMasterCombatObject {
                 base_armor: self.base_armor,
                 weapon: self.weapon.into_pyobject(py)?.cast_into()?.unbind(),
                 armor: self.armor.into_pyobject(py)?.cast_into()?.unbind(),
@@ -897,10 +897,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Projectile", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMasterMissileObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyProjectile {
+    pub struct PyRgeMasterMissileObject {
         missile_type: u8,
         targetting_type: u8,
         missile_hit_info: u8,
@@ -910,8 +910,8 @@ mod python {
     }
 
     impl_from_python!(
-        Projectile,
-        PyProjectile {
+        RgeMasterMissileObject,
+        PyRgeMasterMissileObject {
             missile_type,
             targetting_type,
             missile_hit_info,
@@ -921,13 +921,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Projectile {
-        type Target = PyProjectile;
+    impl<'py> IntoPyObject<'py> for RgeMasterMissileObject {
+        type Target = PyRgeMasterMissileObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyProjectile {
+            let res = PyRgeMasterMissileObject {
                 missile_type: self.missile_type,
                 targetting_type: self.targetting_type,
                 missile_hit_info: self.missile_hit_info,
@@ -940,31 +940,31 @@ mod python {
         }
     }
 
-    #[pyclass(name = "ResourceCost", module = "genieutils_rspy")]
+    #[pyclass(name = "AttributeCost", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyResourceCost {
+    pub struct PyAttributeCost {
         cost_type: i16,
         amount: i16,
         flag: i16,
     }
 
     impl_from_python!(
-        ResourceCost,
-        PyResourceCost {
+        AttributeCost,
+        PyAttributeCost {
             cost_type,
             amount,
             flag
         }
     );
 
-    impl<'py> IntoPyObject<'py> for ResourceCost {
-        type Target = PyResourceCost;
+    impl<'py> IntoPyObject<'py> for AttributeCost {
+        type Target = PyAttributeCost;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyResourceCost {
+            let res = PyAttributeCost {
                 cost_type: self.cost_type,
                 amount: self.amount,
                 flag: self.flag,
@@ -1010,10 +1010,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Creatable", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeMasterCombatObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyCreatable {
+    pub struct PyTribeMasterCombatObject {
         build_inventory: Py<PyTuple>,
         train_locations: Py<PyList>,
         rear_attack_modifier: f32,
@@ -1050,8 +1050,8 @@ mod python {
     }
 
     impl_from_python!(
-        Creatable,
-        PyCreatable {
+        TribeMasterCombatObject,
+        PyTribeMasterCombatObject {
             build_inventory,
             train_locations,
             rear_attack_modifier,
@@ -1088,13 +1088,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Creatable {
-        type Target = PyCreatable;
+    impl<'py> IntoPyObject<'py> for TribeMasterCombatObject {
+        type Target = PyTribeMasterCombatObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyCreatable {
+            let res = PyTribeMasterCombatObject {
                 build_inventory: self.build_inventory.into_pyobject(py)?.unbind(),
                 train_locations: self
                     .train_locations
@@ -1172,10 +1172,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Building", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeMasterBuildingObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyBuilding {
+    pub struct PyTribeMasterBuildingObject {
         construction_sprite: i16,
         snow_sprite: i16,
         destruction_graphic_id: i16,
@@ -1205,8 +1205,8 @@ mod python {
     }
 
     impl_from_python!(
-        Building,
-        PyBuilding {
+        TribeMasterBuildingObject,
+        PyTribeMasterBuildingObject {
             construction_sprite,
             snow_sprite,
             destruction_graphic_id,
@@ -1236,13 +1236,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Building {
-        type Target = PyBuilding;
+    impl<'py> IntoPyObject<'py> for TribeMasterBuildingObject {
+        type Target = PyTribeMasterBuildingObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyBuilding {
+            let res = PyTribeMasterBuildingObject {
                 construction_sprite: self.construction_sprite,
                 snow_sprite: self.snow_sprite,
                 destruction_graphic_id: self.destruction_graphic_id,
@@ -1275,10 +1275,10 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Unit", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMasterStaticObject", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyUnit {
+    pub struct PyRgeMasterStaticObject {
         master_type: u8,
         id: i16,
         string_id: i32,
@@ -1362,8 +1362,8 @@ mod python {
     }
 
     impl_from_python!(
-        Unit,
-        PyUnit {
+        RgeMasterStaticObject,
+        PyRgeMasterStaticObject {
             master_type,
             id,
             string_id,
@@ -1447,13 +1447,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Unit {
-        type Target = PyUnit;
+    impl<'py> IntoPyObject<'py> for RgeMasterStaticObject {
+        type Target = PyRgeMasterStaticObject;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyUnit {
+            let res = PyRgeMasterStaticObject {
                 master_type: self.master_type,
                 id: self.id,
                 string_id: self.string_id,

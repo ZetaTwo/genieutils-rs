@@ -6,14 +6,14 @@ use binrw::BinRead;
 use serde::{Deserialize, Serialize};
 
 use crate::common::DebugString;
-use crate::unit::Unit;
+use crate::unit::RgeMasterStaticObject;
 use crate::versions::Version;
 
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 /// A structure representing a Genie engine civilization
-pub struct Civ {
+pub struct RgeMasterPlayer {
     /// Originally `type`
     pub player_type: u8,
     pub name: DebugString,
@@ -40,25 +40,25 @@ pub struct Civ {
         if pointer == 0 {
             Ok(None)
         } else {
-            <Unit as BinRead>::read_options(reader, endian, (version,)).map(Some)
+            <RgeMasterStaticObject as BinRead>::read_options(reader, endian, (version,)).map(Some)
         }
     }
     ))]
     #[bw(args(version,))]
-    pub master_objects: Vec<Option<Unit>>,
+    pub master_objects: Vec<Option<RgeMasterStaticObject>>,
 }
 
 #[cfg(feature = "pyo3")]
 mod python {
-    use super::Civ;
+    use super::RgeMasterPlayer;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
-    #[pyclass(name = "Civ", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMasterPlayer", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
 
-    pub struct PyCiv {
+    pub struct PyRgeMasterPlayer {
         player_type: u8,
         name: Py<PyString>,
         tribe_effect: i16,
@@ -70,8 +70,8 @@ mod python {
     }
 
     impl_from_python!(
-        Civ,
-        PyCiv {
+        RgeMasterPlayer,
+        PyRgeMasterPlayer {
             player_type,
             name,
             tribe_effect,
@@ -83,13 +83,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Civ {
-        type Target = PyCiv;
+    impl<'py> IntoPyObject<'py> for RgeMasterPlayer {
+        type Target = PyRgeMasterPlayer;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyCiv {
+            let res = PyRgeMasterPlayer {
                 player_type: self.player_type,
                 name: self.name.into_pyobject(py)?.unbind(),
                 tribe_effect: self.tribe_effect,

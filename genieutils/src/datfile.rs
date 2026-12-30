@@ -12,15 +12,15 @@ use std::io::Cursor;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-use crate::civ::Civ;
-use crate::effect::Effect;
-use crate::graphic::Graphic;
-use crate::playercolour::PlayerColour;
-use crate::randommaps::RandomMaps;
-use crate::sound::Sound;
-use crate::tech::Tech;
-use crate::techtree::TechTree;
-use crate::terrainblock::TerrainBlock;
+use crate::civ::RgeMasterPlayer;
+use crate::effect::RgeEffect;
+use crate::graphic::RgeSprite;
+use crate::playercolour::RgeColorTable;
+use crate::randommaps::RgeMapData;
+use crate::sound::RgeSound;
+use crate::tech::TechTree;
+use crate::techtree::TribeTechTree;
+use crate::terrainblock::RgeMap;
 use crate::terrainrestrictions::TerrainRestriction;
 use crate::unitheaders::UnitHeaders;
 use crate::versions::Version;
@@ -65,14 +65,14 @@ pub struct DatFile {
     #[bw(try_calc = color_tables.len().try_into())]
     color_tables_size: i16,
     #[br(count = color_tables_size)]
-    pub color_tables: Vec<PlayerColour>,
+    pub color_tables: Vec<RgeColorTable>,
 
     #[br(temp)]
     #[bw(try_calc = sounds.len().try_into())]
     sounds_size: i16,
     #[br(count = sounds_size, args { inner: (version,) })]
     #[bw(args(*version,))]
-    pub sounds: Vec<Sound>,
+    pub sounds: Vec<RgeSound>,
 
     #[br(temp)]
     #[bw(try_calc = sprite_pointers.len().try_into())]
@@ -85,22 +85,22 @@ pub struct DatFile {
         if pointer == 0 {
             Ok(None)
         } else {
-            <Graphic as BinRead>::read_options(reader, endian, ()).map(Some)
+            <RgeSprite as BinRead>::read_options(reader, endian, ()).map(Some)
         }
     }
     ))]
-    pub sprites: Vec<Option<Graphic>>,
+    pub sprites: Vec<Option<RgeSprite>>,
 
     #[br(args(version))]
     #[bw(args(*version))]
-    pub map: TerrainBlock,
-    pub random_map: RandomMaps,
+    pub map: RgeMap,
+    pub random_map: RgeMapData,
 
     #[br(temp)]
     #[bw(try_calc = effects.len().try_into())]
     effects_size: i32,
     #[br(count = effects_size)]
-    pub effects: Vec<Effect>,
+    pub effects: Vec<RgeEffect>,
 
     #[br(temp)]
     #[bw(try_calc = tasks.len().try_into())]
@@ -118,14 +118,14 @@ pub struct DatFile {
         args { inner: (version,)  }
     )]
     #[bw(args (*version,))]
-    pub master_players: Vec<Civ>,
+    pub master_players: Vec<RgeMasterPlayer>,
 
     #[br(temp)]
     #[bw(try_calc = tech_tree.len().try_into())]
     tech_tree_size: i16,
     #[br(count = tech_tree_size, args { inner: (version,) })]
     #[bw(args(*version,))]
-    pub tech_tree: Vec<Tech>,
+    pub tech_tree: Vec<TechTree>,
 
     pub time_slice: u32,
     pub unit_kill_rate: u32,
@@ -137,7 +137,7 @@ pub struct DatFile {
 
     #[br(args(version))]
     #[bw(args(*version))]
-    pub tech_tree_help: TechTree,
+    pub tech_tree_help: TribeTechTree,
 }
 
 impl DatFile {
@@ -181,9 +181,9 @@ pub mod python {
     use super::DatFile;
     use super::Version;
     use crate::common::python::impl_from_python;
-    use crate::randommaps::python::PyRandomMaps;
-    use crate::techtree::python::PyTechTree;
-    use crate::terrainblock::python::PyTerrainBlock;
+    use crate::randommaps::python::PyRgeMapData;
+    use crate::techtree::python::PyTribeTechTree;
+    use crate::terrainblock::python::PyRgeMap;
 
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
@@ -200,8 +200,8 @@ pub mod python {
         pub sounds: Py<PyList>,
         pub sprite_pointers: Py<PyList>,
         pub sprites: Py<PyList>,
-        pub map: Py<PyTerrainBlock>,
-        pub random_map: Py<PyRandomMaps>,
+        pub map: Py<PyRgeMap>,
+        pub random_map: Py<PyRgeMapData>,
         pub effects: Py<PyList>,
         pub tasks: Py<PyList>,
         pub master_players: Py<PyList>,
@@ -213,7 +213,7 @@ pub mod python {
         pub unit_hit_point_total: u32,
         pub razing_kill_rate: u32,
         pub razing_kill_total: u32,
-        pub tech_tree_help: Py<PyTechTree>,
+        pub tech_tree_help: Py<PyTribeTechTree>,
     }
 
     impl_from_python!(

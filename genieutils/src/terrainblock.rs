@@ -11,7 +11,7 @@ use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct FrameData {
+pub struct RgeTobPicts {
     pub count: i16,
     pub animations: i16,
     pub shape_index: i16,
@@ -20,7 +20,7 @@ pub struct FrameData {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Terrain {
+pub struct RgeTileSet {
     pub loaded: u8,
     pub random: u8,
     pub is_water: u8,
@@ -59,7 +59,7 @@ pub struct Terrain {
     pub drawn: u8,
 
     #[br(count = TILE_TYPE_COUNT)]
-    pub frame_data: Vec<FrameData>,
+    pub frame_data: Vec<RgeTobPicts>,
     pub terrain_to_draw: i16,
     /// Originally `rows`, `cols`
     pub rows_cols: (i16, i16),
@@ -79,7 +79,7 @@ pub struct Terrain {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct TileSize {
+pub struct RgeTileSize {
     pub width: i16,
     pub height: i16,
     pub y_delta: i16,
@@ -88,7 +88,7 @@ pub struct TileSize {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct TerrainBlock {
+pub struct RgeMap {
     pub virtual_function_ptr: u32,
     pub map: u32,
     pub map_width: i32,
@@ -97,11 +97,11 @@ pub struct TerrainBlock {
     pub world_height: i32,
 
     #[br(count = TILE_TYPE_COUNT)]
-    pub tilesizes: Vec<TileSize>,
+    pub tilesizes: Vec<RgeTileSize>,
     padding_ts: i16,
     #[br(count = TERRAIN_COUNT, args { inner: (version,) })]
     #[bw(args(version,))]
-    pub terrain_types: Vec<Terrain>,
+    pub terrain_types: Vec<RgeTileSet>,
     pub map_min_x: f32,
     pub map_min_y: f32,
     pub map_max_x: f32,
@@ -132,39 +132,39 @@ pub struct TerrainBlock {
 
 #[cfg(feature = "pyo3")]
 pub mod python {
-    use super::FrameData;
-    use super::Terrain;
-    use super::TerrainBlock;
-    use super::TileSize;
+    use super::RgeMap;
+    use super::RgeTileSet;
+    use super::RgeTileSize;
+    use super::RgeTobPicts;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
     use pyo3::types::PyTuple;
 
-    #[pyclass(name = "FrameData", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeTobPicts", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyFrameData {
+    pub struct PyRgeTobPicts {
         count: i16,
         animations: i16,
         shape_index: i16,
     }
 
     impl_from_python!(
-        FrameData,
-        PyFrameData {
+        RgeTobPicts,
+        PyRgeTobPicts {
             count,
             animations,
             shape_index
         }
     );
-    impl<'py> IntoPyObject<'py> for FrameData {
-        type Target = PyFrameData;
+    impl<'py> IntoPyObject<'py> for RgeTobPicts {
+        type Target = PyRgeTobPicts;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyFrameData {
+            let res = PyRgeTobPicts {
                 count: self.count,
                 animations: self.animations,
                 shape_index: self.shape_index,
@@ -174,9 +174,9 @@ pub mod python {
         }
     }
 
-    #[pyclass(name = "Terrain", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeTileSet", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTerrain {
+    pub struct PyRgeTileSet {
         loaded: u8,
         random: u8,
         is_water: u8,
@@ -218,8 +218,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        Terrain,
-        PyTerrain {
+        RgeTileSet,
+        PyRgeTileSet {
             loaded,
             random,
             is_water,
@@ -260,13 +260,13 @@ pub mod python {
             phantom
         }
     );
-    impl<'py> IntoPyObject<'py> for Terrain {
-        type Target = PyTerrain;
+    impl<'py> IntoPyObject<'py> for RgeTileSet {
+        type Target = PyRgeTileSet;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTerrain {
+            let res = PyRgeTileSet {
                 loaded: self.loaded,
                 random: self.random,
                 is_water: self.is_water,
@@ -322,29 +322,29 @@ pub mod python {
         }
     }
 
-    #[pyclass(name = "TileSize", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeTileSize", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTileSize {
+    pub struct PyRgeTileSize {
         width: i16,
         height: i16,
         y_delta: i16,
     }
 
     impl_from_python!(
-        TileSize,
-        PyTileSize {
+        RgeTileSize,
+        PyRgeTileSize {
             width,
             height,
             y_delta
         }
     );
-    impl<'py> IntoPyObject<'py> for TileSize {
-        type Target = PyTileSize;
+    impl<'py> IntoPyObject<'py> for RgeTileSize {
+        type Target = PyRgeTileSize;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTileSize {
+            let res = PyRgeTileSize {
                 width: self.width,
                 height: self.height,
                 y_delta: self.y_delta,
@@ -354,9 +354,9 @@ pub mod python {
         }
     }
 
-    #[pyclass(name = "TerrainBlock", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeMap", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTerrainBlock {
+    pub struct PyRgeMap {
         virtual_function_ptr: u32,
         map: u32,
         map_width: i32,
@@ -394,8 +394,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        TerrainBlock,
-        PyTerrainBlock {
+        RgeMap,
+        PyRgeMap {
             virtual_function_ptr,
             map,
             map_width,
@@ -432,13 +432,13 @@ pub mod python {
             fog_flag
         }
     );
-    impl<'py> IntoPyObject<'py> for TerrainBlock {
-        type Target = PyTerrainBlock;
+    impl<'py> IntoPyObject<'py> for RgeMap {
+        type Target = PyRgeMap;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTerrainBlock {
+            let res = PyRgeMap {
                 virtual_function_ptr: self.virtual_function_ptr,
                 map: self.map,
                 map_width: self.map_width,

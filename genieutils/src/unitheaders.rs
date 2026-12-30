@@ -3,20 +3,20 @@ use binrw::binrw;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-use crate::task::Task;
+use crate::task::RgeTask;
 use crate::versions::Version;
 
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct TaskList {
+pub struct RgeTaskList {
     #[br(temp)]
     #[bw(try_calc = list.len().try_into())]
     list_size: i16,
 
     #[br(count = list_size, args { inner: (version,) })]
     #[bw(args(version,))]
-    pub list: Vec<Task>,
+    pub list: Vec<RgeTask>,
 }
 
 #[binrw]
@@ -28,12 +28,12 @@ pub struct UnitHeaders {
     #[br(if(exists != 0, None))]
     #[bw(if(*exists != 0))]
     #[brw(args(version))]
-    pub task_list: Option<TaskList>,
+    pub task_list: Option<RgeTaskList>,
 }
 
 #[cfg(feature = "pyo3")]
 pub mod python {
-    use super::TaskList;
+    use super::RgeTaskList;
 
     use super::UnitHeaders;
     use crate::common::python::impl_from_python;
@@ -41,21 +41,21 @@ pub mod python {
     use pyo3::types::PyAny;
     use pyo3::types::PyList;
 
-    #[pyclass(name = "TaskList", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeTaskList", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTaskList {
+    pub struct PyRgeTaskList {
         list: Py<PyList>,
     }
 
-    impl_from_python!(TaskList, PyTaskList { list });
+    impl_from_python!(RgeTaskList, PyRgeTaskList { list });
 
-    impl<'py> IntoPyObject<'py> for TaskList {
-        type Target = PyTaskList;
+    impl<'py> IntoPyObject<'py> for RgeTaskList {
+        type Target = PyRgeTaskList;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTaskList {
+            let res = PyRgeTaskList {
                 list: self.list.into_pyobject(py)?.cast_into()?.unbind(),
             };
 

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct SoundItem {
+pub struct RgeSoundInfo {
     pub name: DebugString,
     pub resource_id: i32,
     pub percent: i16,
@@ -19,7 +19,7 @@ pub struct SoundItem {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Sound {
+pub struct RgeSound {
     pub id: i16,
     pub play_at_update_count: i16,
     #[br(temp)]
@@ -33,19 +33,19 @@ pub struct Sound {
     pub total_probability: i16,
 
     #[br(count = sounds_size)]
-    pub sounds: Vec<SoundItem>,
+    pub sounds: Vec<RgeSoundInfo>,
 }
 
 #[cfg(feature = "pyo3")]
 mod python {
-    use super::Sound;
-    use super::SoundItem;
+    use super::RgeSound;
+    use super::RgeSoundInfo;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
-    #[pyclass(name = "SoundItem", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeSoundInfo", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PySoundItem {
+    pub struct PyRgeSoundInfo {
         pub name: String,
         pub resource_id: i32,
         pub percent: i16,
@@ -54,8 +54,8 @@ mod python {
     }
 
     impl_from_python!(
-        SoundItem,
-        PySoundItem {
+        RgeSoundInfo,
+        PyRgeSoundInfo {
             name,
             resource_id,
             percent,
@@ -64,13 +64,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for SoundItem {
-        type Target = PySoundItem;
+    impl<'py> IntoPyObject<'py> for RgeSoundInfo {
+        type Target = PyRgeSoundInfo;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PySoundItem {
+            let res = PyRgeSoundInfo {
                 name: self.name.int_str,
                 resource_id: self.resource_id,
                 percent: self.percent,
@@ -82,9 +82,9 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Sound", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeSound", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PySound {
+    pub struct PyRgeSound {
         pub id: i16,
         pub play_at_update_count: i16,
         pub cache_time: i32,
@@ -93,8 +93,8 @@ mod python {
     }
 
     impl_from_python!(
-        Sound,
-        PySound {
+        RgeSound,
+        PyRgeSound {
             id,
             play_at_update_count,
             cache_time,
@@ -103,13 +103,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Sound {
-        type Target = PySound;
+    impl<'py> IntoPyObject<'py> for RgeSound {
+        type Target = PyRgeSound;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PySound {
+            let res = PyRgeSound {
                 id: self.id,
                 play_at_update_count: self.play_at_update_count,
                 cache_time: self.cache_time,

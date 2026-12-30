@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct TerrainPassGraphic {
+pub struct RgeExtraTerrainTable {
     pub exit_tile_sprite_id: i32,
     pub enter_tile_sprite_id: i32,
     pub walk_tile_sprite_id: i32,
@@ -20,20 +20,20 @@ pub struct TerrainRestriction {
     #[br(count = terrain_count)]
     pub passable_buildable_dmg_multiplier: Vec<f32>,
     #[br(count = terrain_count)]
-    pub extra_terrain_info: Vec<TerrainPassGraphic>,
+    pub extra_terrain_info: Vec<RgeExtraTerrainTable>,
 }
 
 #[cfg(feature = "pyo3")]
 pub mod python {
-    use super::TerrainPassGraphic;
+    use super::RgeExtraTerrainTable;
     use super::TerrainRestriction;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
 
-    #[pyclass(name = "TerrainPassGraphic", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeExtraTerrainTable", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTerrainPassGraphic {
+    pub struct PyRgeExtraTerrainTable {
         pub exit_tile_sprite_id: i32,
         pub enter_tile_sprite_id: i32,
         pub walk_tile_sprite_id: i32,
@@ -41,8 +41,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        TerrainPassGraphic,
-        PyTerrainPassGraphic {
+        RgeExtraTerrainTable,
+        PyRgeExtraTerrainTable {
             exit_tile_sprite_id,
             enter_tile_sprite_id,
             walk_tile_sprite_id,
@@ -50,13 +50,13 @@ pub mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for TerrainPassGraphic {
-        type Target = PyTerrainPassGraphic;
+    impl<'py> IntoPyObject<'py> for RgeExtraTerrainTable {
+        type Target = PyRgeExtraTerrainTable;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTerrainPassGraphic {
+            let res = PyRgeExtraTerrainTable {
                 exit_tile_sprite_id: self.exit_tile_sprite_id,
                 enter_tile_sprite_id: self.enter_tile_sprite_id,
                 walk_tile_sprite_id: self.walk_tile_sprite_id,

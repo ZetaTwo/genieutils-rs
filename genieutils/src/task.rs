@@ -9,7 +9,7 @@ use crate::versions::Version;
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Task {
+pub struct RgeTask {
     pub task_type: i16,
     pub id: i16,
     pub is_default: u8,
@@ -50,13 +50,13 @@ pub struct Task {
 
 #[cfg(feature = "pyo3")]
 mod python {
-    use super::Task;
+    use super::RgeTask;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
 
-    #[pyclass(name = "Task", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeTask", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTask {
+    pub struct PyRgeTask {
         task_type: i16,
         id: i16,
         is_default: u8,
@@ -92,8 +92,8 @@ mod python {
     }
 
     impl_from_python!(
-        Task,
-        PyTask {
+        RgeTask,
+        PyRgeTask {
             task_type,
             id,
             is_default,
@@ -129,13 +129,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Task {
-        type Target = PyTask;
+    impl<'py> IntoPyObject<'py> for RgeTask {
+        type Target = PyRgeTask;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTask {
+            let res = PyRgeTask {
                 task_type: self.task_type,
                 id: self.id,
                 is_default: self.is_default,
@@ -183,12 +183,13 @@ mod tests {
 
     #[test]
     fn unsupported_fields_must_have_their_default() {
-        let write = |task: &Task, version| {
+        let write = |task: &RgeTask, version| {
             let mut out = Cursor::new(Vec::new());
             task.write_le_args(&mut out, (version,))
                 .map(|()| out.into_inner().len())
         };
-        let mut task = Task::read_le_args(&mut Cursor::new([0; 100]), (Version::Ver84,)).unwrap();
+        let mut task =
+            RgeTask::read_le_args(&mut Cursor::new([0; 100]), (Version::Ver84,)).unwrap();
         assert_eq!(task.enabled, -1);
         let size = write(&task, Version::Ver84).unwrap();
 

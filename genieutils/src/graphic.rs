@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct GraphicDelta {
+pub struct RgePictureList {
     pub picture_num: i16,
     pub padding_1: i16,
     pub sprite: i32,
@@ -19,7 +19,7 @@ pub struct GraphicDelta {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct GraphicAngleSound {
+pub struct RgeSoundList {
     pub frame: i16,
     pub sound: i16,
     pub wwise_sound_id: i32,
@@ -34,7 +34,7 @@ pub struct GraphicAngleSound {
 #[binrw]
 #[brw(little)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Graphic {
+pub struct RgeSprite {
     pub name: DebugString,
     pub pict_name: DebugString,
     pub particle_effect_name: DebugString,
@@ -70,10 +70,10 @@ pub struct Graphic {
     pub editor_flag: u8,
 
     #[br(count = draw_list_size)]
-    pub draw_list: Vec<GraphicDelta>,
+    pub draw_list: Vec<RgePictureList>,
 
     #[br(count = facet_num, if(micro_man_sound != 0))]
-    pub sound_list: Vec<GraphicAngleSound>,
+    pub sound_list: Vec<RgeSoundList>,
 }
 
 #[cfg(feature = "pyo3")]
@@ -82,11 +82,11 @@ mod python {
     use pyo3::prelude::*;
     use pyo3::types::{PyList, PyString};
 
-    use super::{Graphic, GraphicAngleSound, GraphicDelta};
+    use super::{RgePictureList, RgeSoundList, RgeSprite};
 
-    #[pyclass(name = "GraphicDelta", module = "genieutils_rspy")]
+    #[pyclass(name = "RgePictureList", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyGraphicDelta {
+    pub struct PyRgePictureList {
         picture_num: i16,
         padding_1: i16,
         sprite: i32,
@@ -97,8 +97,8 @@ mod python {
     }
 
     impl_from_python!(
-        GraphicDelta,
-        PyGraphicDelta {
+        RgePictureList,
+        PyRgePictureList {
             picture_num,
             padding_1,
             sprite,
@@ -109,13 +109,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for GraphicDelta {
-        type Target = PyGraphicDelta;
+    impl<'py> IntoPyObject<'py> for RgePictureList {
+        type Target = PyRgePictureList;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyGraphicDelta {
+            let res = PyRgePictureList {
                 picture_num: self.picture_num,
                 padding_1: self.padding_1,
                 sprite: self.sprite,
@@ -129,9 +129,9 @@ mod python {
         }
     }
 
-    #[pyclass(name = "GraphicAngleSound", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeSoundList", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyGraphicAngleSound {
+    pub struct PyRgeSoundList {
         frame: i16,
         sound: i16,
         wwise_sound_id: i32,
@@ -144,8 +144,8 @@ mod python {
     }
 
     impl_from_python!(
-        GraphicAngleSound,
-        PyGraphicAngleSound {
+        RgeSoundList,
+        PyRgeSoundList {
             frame,
             sound,
             wwise_sound_id,
@@ -158,13 +158,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for GraphicAngleSound {
-        type Target = PyGraphicAngleSound;
+    impl<'py> IntoPyObject<'py> for RgeSoundList {
+        type Target = PyRgeSoundList;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyGraphicAngleSound {
+            let res = PyRgeSoundList {
                 frame: self.frame,
                 sound: self.sound,
                 wwise_sound_id: self.wwise_sound_id,
@@ -180,9 +180,9 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Graphic", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeSprite", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyGraphic {
+    pub struct PyRgeSprite {
         name: Py<PyString>,
         pict_name: Py<PyString>,
         particle_effect_name: Py<PyString>,
@@ -210,8 +210,8 @@ mod python {
     }
 
     impl_from_python!(
-        Graphic,
-        PyGraphic {
+        RgeSprite,
+        PyRgeSprite {
             name,
             pict_name,
             particle_effect_name,
@@ -239,13 +239,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Graphic {
-        type Target = PyGraphic;
+    impl<'py> IntoPyObject<'py> for RgeSprite {
+        type Target = PyRgeSprite;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyGraphic {
+            let res = PyRgeSprite {
                 name: self.name.into_pyobject(py)?.unbind(),
                 pict_name: self.pict_name.into_pyobject(py)?.unbind(),
                 particle_effect_name: self.particle_effect_name.into_pyobject(py)?.unbind(),

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct PlayerColour {
+pub struct RgeColorTable {
     pub id: i32,
     pub color_transform_base: i32,
     pub unit_outline_color: i32,
@@ -19,13 +19,13 @@ pub struct PlayerColour {
 
 #[cfg(feature = "pyo3")]
 mod python {
-    use super::PlayerColour;
+    use super::RgeColorTable;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
 
-    #[pyclass(name = "PlayerColour", module = "genieutils_rspy")]
+    #[pyclass(name = "RgeColorTable", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyPlayerColour {
+    pub struct PyRgeColorTable {
         pub id: i32,
         pub color_transform_base: i32,
         pub unit_outline_color: i32,
@@ -38,8 +38,8 @@ mod python {
     }
 
     impl_from_python!(
-        PlayerColour,
-        PyPlayerColour {
+        RgeColorTable,
+        PyRgeColorTable {
             id,
             color_transform_base,
             unit_outline_color,
@@ -52,13 +52,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for PlayerColour {
-        type Target = PyPlayerColour;
+    impl<'py> IntoPyObject<'py> for RgeColorTable {
+        type Target = PyRgeColorTable;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyPlayerColour {
+            let res = PyRgeColorTable {
                 id: self.id,
                 color_transform_base: self.color_transform_base,
                 unit_outline_color: self.unit_outline_color,

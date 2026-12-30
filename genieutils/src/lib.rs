@@ -17,22 +17,25 @@ pub mod unit;
 pub mod unitheaders;
 pub mod versions;
 
-pub use civ::Civ;
+pub use civ::RgeMasterPlayer;
 pub use common::DebugString;
 pub use datfile::DatFile;
-pub use effect::{Effect, EffectCommand};
-pub use graphic::Graphic;
-pub use playercolour::PlayerColour;
-pub use randommaps::{MapElevation, MapInfo, MapLand, MapTerrain, MapUnit, RandomMaps};
-pub use sound::{Sound, SoundItem};
-pub use task::Task;
-pub use tech::Tech;
-pub use techtree::{
-    BuildingConnection, Common, ResearchConnection, TechTree, TechTreeAge, UnitConnection,
+pub use effect::{RgeEffect, RgeEffectCommand};
+pub use graphic::RgeSprite;
+pub use playercolour::RgeColorTable;
+pub use randommaps::{
+    RgeElevationDataEntry, RgeLandDataEntry, RgeMapData, RgeMapDataEntry, RgeObjectDataEntry,
+    RgeTerrainDataEntry,
 };
-pub use terrainblock::TerrainBlock;
-pub use terrainrestrictions::{TerrainPassGraphic, TerrainRestriction};
-pub use unit::Unit;
+pub use sound::{RgeSound, RgeSoundInfo};
+pub use task::RgeTask;
+pub use tech::TechTree;
+pub use techtree::{
+    TribeAges, TribeBuildings, TribePreregs, TribeTechTree, TribeTechnologies, TribeUnits,
+};
+pub use terrainblock::RgeMap;
+pub use terrainrestrictions::{RgeExtraTerrainTable, TerrainRestriction};
+pub use unit::RgeMasterStaticObject;
 pub use unitheaders::UnitHeaders;
 pub use versions::Version;
 
@@ -80,8 +83,9 @@ mod tests {
             .flatten()
             .next()
             .unwrap();
-        let write =
-            |unit: &Unit| unit.write_le_args(&mut std::io::Cursor::new(Vec::new()), (version,));
+        let write = |unit: &RgeMasterStaticObject| {
+            unit.write_le_args(&mut std::io::Cursor::new(Vec::new()), (version,))
+        };
         assert!(write(&unit).is_ok());
 
         unit.hotkey_id = match unit.hotkey_id {

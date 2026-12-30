@@ -71,16 +71,16 @@ pub(crate) fn write_string_id(id: &i32, wide: bool) -> BinResult<()> {
 )]
 /// Genie engine unit type
 pub enum UnitType {
-    EyeCandy = 10,
-    Trees = 15,
-    Flag = 20,
-    DeadFish = 30,
-    Bird = 40,
-    Combatant = 50,
-    Projectile = 60,
-    Creatable = 70,
-    Building = 80,
-    AoeTrees = 90,
+    Static = 10,
+    TribeTree = 15,
+    Animated = 20,
+    Moving = 30,
+    Action = 40,
+    Combat = 50,
+    Missile = 60,
+    TribeCombat = 70,
+    TribeBuilding = 80,
+    TribeTreeOld = 90,
 }
 
 impl PartialEq<u8> for UnitType {

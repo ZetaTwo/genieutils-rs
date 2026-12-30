@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct ResearchResourceCost {
+pub struct TechAttributeCost {
     pub cost_type: i16,
     pub amount: i16,
     pub flag: u8,
@@ -29,14 +29,10 @@ pub struct ResearchLocation {
 #[brw(import(version: Version))]
 #[bw(assert(version >= Version::Ver88 || research_locations.len() == 1, "version {} stores exactly one research location per tech, got {}", version, research_locations.len()))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Tech {
+pub struct TechTree {
     pub pre_reqs: (i16, i16, i16, i16, i16, i16),
     /// Originally `attribute`, `attribute_cost`, `attribute_used`
-    pub attribute_cost: (
-        ResearchResourceCost,
-        ResearchResourceCost,
-        ResearchResourceCost,
-    ),
+    pub attribute_cost: (TechAttributeCost, TechAttributeCost, TechAttributeCost),
     pub pre_reqs_required: i16,
     pub pre_req_civ: i16,
     pub pre_req_civ_ignore_full_tech_flag: i16,
@@ -100,38 +96,38 @@ pub struct Tech {
 #[cfg(feature = "pyo3")]
 mod python {
     use super::ResearchLocation;
-    use super::ResearchResourceCost;
-    use super::Tech;
+    use super::TechAttributeCost;
+    use super::TechTree;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
     use pyo3::types::PyString;
     use pyo3::types::PyTuple;
 
-    #[pyclass(name = "ResearchResourceCost", module = "genieutils_rspy")]
+    #[pyclass(name = "TechAttributeCost", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyResearchResourceCost {
+    pub struct PyTechAttributeCost {
         cost_type: i16,
         amount: i16,
         flag: u8,
     }
 
     impl_from_python!(
-        ResearchResourceCost,
-        PyResearchResourceCost {
+        TechAttributeCost,
+        PyTechAttributeCost {
             cost_type,
             amount,
             flag
         }
     );
 
-    impl<'py> IntoPyObject<'py> for ResearchResourceCost {
-        type Target = PyResearchResourceCost;
+    impl<'py> IntoPyObject<'py> for TechAttributeCost {
+        type Target = PyTechAttributeCost;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyResearchResourceCost {
+            let res = PyTechAttributeCost {
                 cost_type: self.cost_type,
                 amount: self.amount,
                 flag: self.flag,
@@ -177,9 +173,9 @@ mod python {
         }
     }
 
-    #[pyclass(name = "Tech", module = "genieutils_rspy")]
+    #[pyclass(name = "TechTree", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTech {
+    pub struct PyTechTree {
         pre_reqs: (i16, i16, i16, i16, i16, i16),
         attribute_cost: Py<PyTuple>,
         pre_reqs_required: i16,
@@ -198,8 +194,8 @@ mod python {
     }
 
     impl_from_python!(
-        Tech,
-        PyTech {
+        TechTree,
+        PyTechTree {
             pre_reqs,
             attribute_cost,
             pre_reqs_required,
@@ -218,13 +214,13 @@ mod python {
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Tech {
-        type Target = PyTech;
+    impl<'py> IntoPyObject<'py> for TechTree {
+        type Target = PyTechTree;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTech {
+            let res = PyTechTree {
                 pre_reqs: self.pre_reqs,
                 attribute_cost: self.attribute_cost.into_pyobject(py)?.unbind(),
                 pre_reqs_required: self.pre_reqs_required,

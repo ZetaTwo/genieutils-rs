@@ -71,7 +71,7 @@ def test_error_names_the_field(decompressed):
 
     with pytest.raises(TypeError, match="failed to extract field DatFile.tech_tree") as error:
         datfile.serialize()
-    assert "Tech.attribute_cost" in str(error.value.__cause__)
+    assert "TechTree.attribute_cost" in str(error.value.__cause__)
 
 
 def test_unsupported_version():

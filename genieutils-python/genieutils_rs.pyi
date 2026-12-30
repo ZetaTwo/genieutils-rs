@@ -1,6 +1,6 @@
 from typing import List, Optional, Tuple
 
-class Task:
+class RgeTask:
     task_type: int
     id: int
     is_default: int
@@ -34,18 +34,18 @@ class Task:
     wwise_resource_deposit_sound_id: int
     enabled: int
 
-class ResourceStorage:
+class AttributeHeld:
     storage_type: int
     amount: float
     flag: int
 
-class DamageGraphic:
+class RgeDamageSpriteInfo:
     sprite: int
     damage_percent: int
     padding: int
     flag: int
 
-class DeadFish:
+class RgeMasterMovingObject:
     move_sprite: int
     run_sprite: int
     turn_speed: float
@@ -61,7 +61,7 @@ class DeadFish:
     maximum_yaw_per_second_stationary: float
     min_collision_size_multiplier: float
 
-class Bird:
+class RgeMasterActionObject:
     default_task: int
     search_radius: float
     work_rate: float
@@ -72,16 +72,16 @@ class Bird:
     wwise_attack_sound_id: int
     wwise_move_sound_id: int
     run_pattern: int
-    tasks: List[Task]
+    tasks: List[RgeTask]
 
-class AttackOrArmor:
+class RgeArmorWeaponInfo:
     armor_weapon_type: int
     value: int
 
-class Type50:
+class RgeMasterCombatObject:
     base_armor: int
-    weapon: List[AttackOrArmor]
-    armor: List[AttackOrArmor]
+    weapon: List[RgeArmorWeaponInfo]
+    armor: List[RgeArmorWeaponInfo]
     defense_terrain_bonus: int
     bonus_damage_resistance: float
     weapon_range: float
@@ -107,7 +107,7 @@ class Type50:
     garrison_firepower: float
     attack_graphic_2: int
 
-class Projectile:
+class RgeMasterMissileObject:
     missile_type: int
     targetting_type: int
     missile_hit_info: int
@@ -115,7 +115,7 @@ class Projectile:
     area_effect_specials: int
     ballistics_ratio: float
 
-class ResourceCost:
+class AttributeCost:
     cost_type: int
     amount: int
     flag: int
@@ -126,8 +126,8 @@ class TrainLocation:
     button_location: int
     hotkey_id: int
 
-class Creatable:
-    build_inventory: Tuple[ResourceCost, ResourceCost, ResourceCost]
+class TribeMasterCombatObject:
+    build_inventory: Tuple[AttributeCost, AttributeCost, AttributeCost]
     train_locations: List[TrainLocation]
     rear_attack_modifier: float
     flank_attack_modifier: float
@@ -166,7 +166,7 @@ class BuildingAnnex:
     misplacement_x: float
     misplacement_y: float
 
-class Building:
+class TribeMasterBuildingObject:
     construction_sprite: int
     snow_sprite: int
     destruction_graphic_id: int
@@ -194,7 +194,7 @@ class Building:
     salvage_id: int
     pillage_attr: Tuple[int, int, int, int, int, int]
 
-class Unit:
+class RgeMasterStaticObject:
     master_type: int
     id: int
     string_id: int
@@ -255,8 +255,8 @@ class Unit:
     outline_radius_z: float
     scenario_triggers_1: int
     scenario_triggers_2: int
-    attribute_held: Tuple[ResourceStorage, ResourceStorage, ResourceStorage]
-    damage_sprites: List[DamageGraphic]
+    attribute_held: Tuple[AttributeHeld, AttributeHeld, AttributeHeld]
+    damage_sprites: List[RgeDamageSpriteInfo]
     selected_sound: int
     death_sound: int
     wwise_train_sound_id: int
@@ -269,14 +269,14 @@ class Unit:
     copy_id: int
     base_id: int
     speed: Optional[float]
-    moving: Optional[DeadFish]
-    action: Optional[Bird]
-    combat: Optional[Type50]
-    missile: Optional[Projectile]
-    tribe_combat: Optional[Creatable]
-    tribe_building: Optional[Building]
+    moving: Optional[RgeMasterMovingObject]
+    action: Optional[RgeMasterActionObject]
+    combat: Optional[RgeMasterCombatObject]
+    missile: Optional[RgeMasterMissileObject]
+    tribe_combat: Optional[TribeMasterCombatObject]
+    tribe_building: Optional[TribeMasterBuildingObject]
 
-class Civ:
+class RgeMasterPlayer:
     player_type: int
     name: str
     tribe_effect: int
@@ -284,13 +284,13 @@ class Civ:
     attributes: List[float]
     culture: int
     master_object_pointers: List[int]
-    master_objects: List[Optional[Unit]]
+    master_objects: List[Optional[RgeMasterStaticObject]]
 
 # TODO: enum
 class Version:
     pass
 
-class TerrainPassGraphic:
+class RgeExtraTerrainTable:
     exit_tile_sprite_id: int
     enter_tile_sprite_id: int
     walk_tile_sprite_id: int
@@ -298,9 +298,9 @@ class TerrainPassGraphic:
 
 class TerrainRestriction:
     passable_buildable_dmg_multiplier: List[float]
-    extra_terrain_info: List[TerrainPassGraphic]
+    extra_terrain_info: List[RgeExtraTerrainTable]
 
-class PlayerColour:
+class RgeColorTable:
     id: int
     color_transform_base: int
     unit_outline_color: int
@@ -311,21 +311,21 @@ class PlayerColour:
     mini_map_color3: int
     reference_id: int
 
-class SoundItem:
+class RgeSoundInfo:
     name: str
     resource_id: int
     percent: int
     player_id: int
     culture: int
 
-class Sound:
+class RgeSound:
     id: int
     play_at_update_count: int
     cache_time: int
     total_probability: int
-    sounds: List[SoundItem]
+    sounds: List[RgeSoundInfo]
 
-class GraphicDelta:
+class RgePictureList:
     picture_num: int
     padding_1: int
     sprite: int
@@ -334,7 +334,7 @@ class GraphicDelta:
     facet: int
     padding_2: int
 
-class GraphicAngleSound:
+class RgeSoundList:
     frame: int
     sound: int
     wwise_sound_id: int
@@ -345,7 +345,7 @@ class GraphicAngleSound:
     sound3: int
     wwise_sound_id_3: int
 
-class Graphic:
+class RgeSprite:
     name: str
     pict_name: str
     particle_effect_name: str
@@ -368,15 +368,15 @@ class Graphic:
     id: int
     mirror_flag: int
     editor_flag: int
-    draw_list: List[GraphicDelta]
-    sound_list: List[GraphicAngleSound]
+    draw_list: List[RgePictureList]
+    sound_list: List[RgeSoundList]
 
-class FrameData:
+class RgeTobPicts:
     count: int
     animations: int
     shape_index: int
 
-class Terrain:
+class RgeTileSet:
     loaded: int
     random: int
     is_water: int
@@ -406,7 +406,7 @@ class Terrain:
     animate_last: float
     frame_changed: int
     drawn: int
-    frame_data: List[FrameData]
+    frame_data: List[RgeTobPicts]
     terrain_to_draw: int
     rows_cols: Tuple[int, int]
     terrain_unit_masked_density: List[int]
@@ -416,21 +416,21 @@ class Terrain:
     num_obj_type: int
     phantom: int
 
-class TileSize:
+class RgeTileSize:
     width: int
     height: int
     y_delta: int
 
-class TerrainBlock:
+class RgeMap:
     virtual_function_ptr: int
     map: int
     map_width: int
     map_height: int
     world_width: int
     world_height: int
-    tilesizes: List[TileSize]
+    tilesizes: List[RgeTileSize]
     padding_ts: int
-    terrain_types: List[Terrain]
+    terrain_types: List[RgeTileSet]
     map_min_x: float
     map_min_y: float
     map_max_x: float
@@ -457,7 +457,7 @@ class TerrainBlock:
     map_visible_flag: int
     fog_flag: int
 
-class MapUnit:
+class RgeObjectDataEntry:
     obj_id: int
     terrain: int
     group_flag: int
@@ -472,7 +472,7 @@ class MapUnit:
     land_inner_radius: int
     land_outer_radius: int
 
-class MapTerrain:
+class RgeTerrainDataEntry:
     terrain_percent: int
     terrain_type: int
     clumps: int
@@ -480,7 +480,7 @@ class MapTerrain:
     base_terrain_type: int
     clumpiness_factor: int
 
-class MapLand:
+class RgeLandDataEntry:
     land_id: int
     terrain_type: int
     land_avoidance_tiles: int
@@ -495,7 +495,7 @@ class MapLand:
     fade: int
     clumpiness_factor: int
 
-class MapElevation:
+class RgeElevationDataEntry:
     elevation_percent: int
     elevation: int
     clumps: int
@@ -503,7 +503,7 @@ class MapElevation:
     base_terrain_type: int
     base_elevation_type: int
 
-class MapInfo:
+class RgeMapDataEntry:
     map_id: int
     map_edge_buffer1: int
     map_edge_buffer2: int
@@ -514,35 +514,35 @@ class MapInfo:
     base_terrain: int
     grown_land_percent: int
     id: int
-    land: List[MapLand]
-    terrain: List[MapTerrain]
-    objects: List[MapUnit]
-    elevation: List[MapElevation]
+    land: List[RgeLandDataEntry]
+    terrain: List[RgeTerrainDataEntry]
+    objects: List[RgeObjectDataEntry]
+    elevation: List[RgeElevationDataEntry]
 
-class RandomMaps:
+class RgeMapData:
     random_maps_ptr: int
-    map_info_1: List[MapInfo]
-    map_info_2: List[MapInfo]
+    map_info_1: List[RgeMapDataEntry]
+    map_info_2: List[RgeMapDataEntry]
 
-class EffectCommand:
+class RgeEffectCommand:
     command: int
     change_num1: int
     change_num2: int
     change_num3: int
     change_amount: float
 
-class Effect:
+class RgeEffect:
     name: str
-    effect_list: List[EffectCommand]
+    effect_list: List[RgeEffectCommand]
 
-class TaskList:
-    list: List[Task]
+class RgeTaskList:
+    list: List[RgeTask]
 
 class UnitHeaders:
     exists: int
-    task_list: Optional[TaskList]
+    task_list: Optional[RgeTaskList]
 
-class ResearchResourceCost:
+class TechAttributeCost:
     cost_type: int
     amount: int
     flag: int
@@ -553,10 +553,10 @@ class ResearchLocation:
     button_location: int
     hotkey_id: int
 
-class Tech:
+class TechTree:
     pre_reqs: Tuple[int, int, int, int, int, int]
     attribute_cost: Tuple[
-        ResearchResourceCost, ResearchResourceCost, ResearchResourceCost
+        TechAttributeCost, TechAttributeCost, TechAttributeCost
     ]
     pre_reqs_required: int
     pre_req_civ: int
@@ -572,42 +572,42 @@ class Tech:
     repeatable: int
     research_locations: List[ResearchLocation]
 
-class Common:
+class TribePreregs:
     number_preregs: int
     id: Tuple[int, int, int, int, int, int, int, int, int, int]
     prereg_type: Tuple[int, int, int, int, int, int, int, int, int, int]
 
-class TechTreeAge:
+class TribeAges:
     age_id: int
     age_status: int
     dependent_building_ids: List[int]
     dependent_unit_ids: List[int]
     dependent_tech_ids: List[int]
-    age_preregs: Common
+    age_preregs: TribePreregs
     num_building_levels: int
     bld_per_zone: Tuple[int, int, int, int, int, int, int, int, int, int]
     grp_len_per_zone: Tuple[int, int, int, int, int, int, int, int, int, int]
     max_age_len: int
     node_type: int
 
-class BuildingConnection:
+class TribeBuildings:
     building_id: int
     building_status: int
     dependent_building_ids: List[int]
     dependent_unit_ids: List[int]
     dependent_tech_ids: List[int]
-    building_preregs: Common
+    building_preregs: TribePreregs
     level_no: int
     dep_units_tech_per_ages: Tuple[int, int, int, int, int]
     num_unit_tech_zones_per_ages: Tuple[int, int, int, int, int]
     node_type: int
     inabling_tech_id: int
 
-class UnitConnection:
+class TribeUnits:
     unit_id: int
     unit_status: int
     build_from: int
-    unit_preregs: Common
+    unit_preregs: TribePreregs
     grp_id: int
     dependent_unit_ids: List[int]
     level_no: int
@@ -615,40 +615,40 @@ class UnitConnection:
     node_type: int
     inabling_tech_id: int
 
-class ResearchConnection:
+class TribeTechnologies:
     tech_id: int
     tech_status: int
     research_from: int
     dependent_building_ids: List[int]
     dependent_units_ids: List[int]
     dependent_tech_ids: List[int]
-    tech_preregs: Common
+    tech_preregs: TribePreregs
     grp_id: int
     level_no: int
     node_type: int
 
-class TechTree:
+class TribeTechTree:
     number_grps: int
-    tech_tree_ages: List[TechTreeAge]
-    tech_tree_buildings: List[BuildingConnection]
-    tech_tree_units: List[UnitConnection]
-    tech_tree_techs: List[ResearchConnection]
+    tech_tree_ages: List[TribeAges]
+    tech_tree_buildings: List[TribeBuildings]
+    tech_tree_units: List[TribeUnits]
+    tech_tree_techs: List[TribeTechnologies]
 
 class DatFile:
     version: Version
     float_ptr_terrain_tables: List[int]
     extra_terrain_info_pointers: List[int]
     terrains: List[TerrainRestriction]
-    color_tables: List[PlayerColour]
-    sounds: List[Sound]
+    color_tables: List[RgeColorTable]
+    sounds: List[RgeSound]
     sprite_pointers: List[int]
-    sprites: List[Optional[Graphic]]
-    map: TerrainBlock
-    random_map: RandomMaps
-    effects: List[Effect]
+    sprites: List[Optional[RgeSprite]]
+    map: RgeMap
+    random_map: RgeMapData
+    effects: List[RgeEffect]
     tasks: List[UnitHeaders]
-    master_players: List[Civ]
-    tech_tree: List[Tech]
+    master_players: List[RgeMasterPlayer]
+    tech_tree: List[TechTree]
     time_slice: int
     unit_kill_rate: int
     unit_kill_total: int
@@ -656,7 +656,7 @@ class DatFile:
     unit_hit_point_total: int
     razing_kill_rate: int
     razing_kill_total: int
-    tech_tree_help: TechTree
+    tech_tree_help: TribeTechTree
 
     @staticmethod
     def parse_compressed(data: bytes) -> DatFile: ...

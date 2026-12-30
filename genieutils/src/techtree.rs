@@ -7,7 +7,7 @@ use crate::versions::Version;
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Common {
+pub struct TribePreregs {
     pub number_preregs: i32,
     pub id: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
     /// Originally `type`
@@ -16,7 +16,7 @@ pub struct Common {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct TechTreeAge {
+pub struct TribeAges {
     pub age_id: i32,
     pub age_status: u8,
 
@@ -38,7 +38,7 @@ pub struct TechTreeAge {
     #[br(count = dependent_tech_ids_count)]
     pub dependent_tech_ids: Vec<i32>,
 
-    pub age_preregs: Common,
+    pub age_preregs: TribePreregs,
     pub num_building_levels: u8,
     pub bld_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
     pub grp_len_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
@@ -48,7 +48,7 @@ pub struct TechTreeAge {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct BuildingConnection {
+pub struct TribeBuildings {
     pub building_id: i32,
     pub building_status: u8,
     #[br(temp)]
@@ -68,7 +68,7 @@ pub struct BuildingConnection {
     dependent_tech_ids_count: u8,
     #[br(count = dependent_tech_ids_count)]
     pub dependent_tech_ids: Vec<i32>,
-    pub building_preregs: Common,
+    pub building_preregs: TribePreregs,
     pub level_no: u8,
     pub dep_units_tech_per_ages: (u8, u8, u8, u8, u8),
     pub num_unit_tech_zones_per_ages: (u8, u8, u8, u8, u8),
@@ -78,11 +78,11 @@ pub struct BuildingConnection {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct UnitConnection {
+pub struct TribeUnits {
     pub unit_id: i32,
     pub unit_status: u8,
     pub build_from: i32,
-    pub unit_preregs: Common,
+    pub unit_preregs: TribePreregs,
     pub grp_id: i32,
     #[br(temp)]
     #[bw(try_calc = dependent_unit_ids.len().try_into())]
@@ -97,7 +97,7 @@ pub struct UnitConnection {
 
 #[binrw]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct ResearchConnection {
+pub struct TribeTechnologies {
     pub tech_id: i32,
     pub tech_status: u8,
     pub research_from: i32,
@@ -118,7 +118,7 @@ pub struct ResearchConnection {
     dependent_tech_ids_count: u8,
     #[br(count = dependent_tech_ids_count)]
     pub dependent_tech_ids: Vec<i32>,
-    pub tech_preregs: Common,
+    pub tech_preregs: TribePreregs,
     pub grp_id: i32,
     pub level_no: i32,
     pub node_type: i32,
@@ -127,7 +127,7 @@ pub struct ResearchConnection {
 #[binrw]
 #[brw(import(version: Version))]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct TechTree {
+pub struct TribeTechTree {
     #[br(temp)]
     #[bw(try_calc = tech_tree_ages.len().try_into())]
     age_count: u8,
@@ -147,50 +147,50 @@ pub struct TechTree {
     pub number_grps: i32,
 
     #[br(count = age_count)]
-    pub tech_tree_ages: Vec<TechTreeAge>,
+    pub tech_tree_ages: Vec<TribeAges>,
     #[br(count = building_count)]
-    pub tech_tree_buildings: Vec<BuildingConnection>,
+    pub tech_tree_buildings: Vec<TribeBuildings>,
     #[br(count = unit_count_u16.max(unit_count_u8.into()))]
-    pub tech_tree_units: Vec<UnitConnection>,
+    pub tech_tree_units: Vec<TribeUnits>,
     #[br(count = research_count)]
-    pub tech_tree_techs: Vec<ResearchConnection>,
+    pub tech_tree_techs: Vec<TribeTechnologies>,
 }
 
 #[cfg(feature = "pyo3")]
 pub mod python {
-    use super::BuildingConnection;
-    use super::Common;
-    use super::ResearchConnection;
-    use super::TechTree;
-    use super::TechTreeAge;
-    use super::UnitConnection;
+    use super::TribeAges;
+    use super::TribeBuildings;
+    use super::TribePreregs;
+    use super::TribeTechTree;
+    use super::TribeTechnologies;
+    use super::TribeUnits;
     use crate::common::python::impl_from_python;
     use pyo3::prelude::*;
     use pyo3::types::PyList;
-    #[pyclass(name = "Common", module = "genieutils_rspy")]
+    #[pyclass(name = "TribePreregs", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyCommon {
+    pub struct PyTribePreregs {
         pub number_preregs: i32,
         pub id: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
         pub prereg_type: (i32, i32, i32, i32, i32, i32, i32, i32, i32, i32),
     }
 
     impl_from_python!(
-        Common,
-        PyCommon {
+        TribePreregs,
+        PyTribePreregs {
             number_preregs,
             id,
             prereg_type
         }
     );
 
-    impl<'py> IntoPyObject<'py> for Common {
-        type Target = PyCommon;
+    impl<'py> IntoPyObject<'py> for TribePreregs {
+        type Target = PyTribePreregs;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyCommon {
+            let res = PyTribePreregs {
                 number_preregs: self.number_preregs,
                 id: self.id,
                 prereg_type: self.prereg_type,
@@ -199,15 +199,15 @@ pub mod python {
             Ok(Py::new(py, res)?.into_bound(py))
         }
     }
-    #[pyclass(name = "TechTreeAge", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeAges", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTechTreeAge {
+    pub struct PyTribeAges {
         age_id: i32,
         age_status: u8,
         dependent_building_ids: Py<PyList>,
         dependent_unit_ids: Py<PyList>,
         dependent_tech_ids: Py<PyList>,
-        age_preregs: Py<PyCommon>,
+        age_preregs: Py<PyTribePreregs>,
         num_building_levels: u8,
         bld_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
         grp_len_per_zone: (u8, u8, u8, u8, u8, u8, u8, u8, u8, u8),
@@ -216,8 +216,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        TechTreeAge,
-        PyTechTreeAge {
+        TribeAges,
+        PyTribeAges {
             age_id,
             age_status,
             dependent_building_ids,
@@ -231,13 +231,13 @@ pub mod python {
             node_type
         }
     );
-    impl<'py> IntoPyObject<'py> for TechTreeAge {
-        type Target = PyTechTreeAge;
+    impl<'py> IntoPyObject<'py> for TribeAges {
+        type Target = PyTribeAges;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTechTreeAge {
+            let res = PyTribeAges {
                 age_id: self.age_id,
                 age_status: self.age_status,
                 dependent_building_ids: self
@@ -266,15 +266,15 @@ pub mod python {
             Ok(Py::new(py, res)?.into_bound(py))
         }
     }
-    #[pyclass(name = "BuildingConnection", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeBuildings", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyBuildingConnection {
+    pub struct PyTribeBuildings {
         building_id: i32,
         building_status: u8,
         dependent_building_ids: Py<PyList>,
         dependent_unit_ids: Py<PyList>,
         dependent_tech_ids: Py<PyList>,
-        building_preregs: Py<PyCommon>,
+        building_preregs: Py<PyTribePreregs>,
         level_no: u8,
         dep_units_tech_per_ages: (u8, u8, u8, u8, u8),
         num_unit_tech_zones_per_ages: (u8, u8, u8, u8, u8),
@@ -283,8 +283,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        BuildingConnection,
-        PyBuildingConnection {
+        TribeBuildings,
+        PyTribeBuildings {
             building_id,
             building_status,
             dependent_building_ids,
@@ -298,13 +298,13 @@ pub mod python {
             inabling_tech_id
         }
     );
-    impl<'py> IntoPyObject<'py> for BuildingConnection {
-        type Target = PyBuildingConnection;
+    impl<'py> IntoPyObject<'py> for TribeBuildings {
+        type Target = PyTribeBuildings;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyBuildingConnection {
+            let res = PyTribeBuildings {
                 building_id: self.building_id,
                 building_status: self.building_status,
                 dependent_building_ids: self
@@ -333,13 +333,13 @@ pub mod python {
             Ok(Py::new(py, res)?.into_bound(py))
         }
     }
-    #[pyclass(name = "UnitConnection", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeUnits", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyUnitConnection {
+    pub struct PyTribeUnits {
         unit_id: i32,
         unit_status: u8,
         build_from: i32,
-        unit_preregs: Py<PyCommon>,
+        unit_preregs: Py<PyTribePreregs>,
         grp_id: i32,
         dependent_unit_ids: Py<PyList>,
         level_no: i32,
@@ -349,8 +349,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        UnitConnection,
-        PyUnitConnection {
+        TribeUnits,
+        PyTribeUnits {
             unit_id,
             unit_status,
             build_from,
@@ -363,13 +363,13 @@ pub mod python {
             inabling_tech_id
         }
     );
-    impl<'py> IntoPyObject<'py> for UnitConnection {
-        type Target = PyUnitConnection;
+    impl<'py> IntoPyObject<'py> for TribeUnits {
+        type Target = PyTribeUnits;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyUnitConnection {
+            let res = PyTribeUnits {
                 unit_id: self.unit_id,
                 unit_status: self.unit_status,
                 build_from: self.build_from,
@@ -389,24 +389,24 @@ pub mod python {
             Ok(Py::new(py, res)?.into_bound(py))
         }
     }
-    #[pyclass(name = "ResearchConnection", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeTechnologies", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyResearchConnection {
+    pub struct PyTribeTechnologies {
         tech_id: i32,
         tech_status: u8,
         research_from: i32,
         dependent_building_ids: Py<PyList>,
         dependent_units_ids: Py<PyList>,
         dependent_tech_ids: Py<PyList>,
-        tech_preregs: Py<PyCommon>,
+        tech_preregs: Py<PyTribePreregs>,
         grp_id: i32,
         level_no: i32,
         node_type: i32,
     }
 
     impl_from_python!(
-        ResearchConnection,
-        PyResearchConnection {
+        TribeTechnologies,
+        PyTribeTechnologies {
             tech_id,
             tech_status,
             research_from,
@@ -419,13 +419,13 @@ pub mod python {
             node_type
         }
     );
-    impl<'py> IntoPyObject<'py> for ResearchConnection {
-        type Target = PyResearchConnection;
+    impl<'py> IntoPyObject<'py> for TribeTechnologies {
+        type Target = PyTribeTechnologies;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyResearchConnection {
+            let res = PyTribeTechnologies {
                 tech_id: self.tech_id,
                 tech_status: self.tech_status,
                 research_from: self.research_from,
@@ -453,9 +453,9 @@ pub mod python {
             Ok(Py::new(py, res)?.into_bound(py))
         }
     }
-    #[pyclass(name = "TechTree", module = "genieutils_rspy")]
+    #[pyclass(name = "TribeTechTree", module = "genieutils_rspy")]
     #[pyo3(get_all, set_all)]
-    pub struct PyTechTree {
+    pub struct PyTribeTechTree {
         pub number_grps: i32,
         pub tech_tree_ages: Py<PyList>,
         pub tech_tree_buildings: Py<PyList>,
@@ -464,8 +464,8 @@ pub mod python {
     }
 
     impl_from_python!(
-        TechTree,
-        PyTechTree {
+        TribeTechTree,
+        PyTribeTechTree {
             number_grps,
             tech_tree_ages,
             tech_tree_buildings,
@@ -473,13 +473,13 @@ pub mod python {
             tech_tree_techs
         }
     );
-    impl<'py> IntoPyObject<'py> for TechTree {
-        type Target = PyTechTree;
+    impl<'py> IntoPyObject<'py> for TribeTechTree {
+        type Target = PyTribeTechTree;
         type Output = Bound<'py, Self::Target>;
         type Error = PyErr;
 
         fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
-            let res = PyTechTree {
+            let res = PyTribeTechTree {
                 number_grps: self.number_grps,
                 tech_tree_ages: self.tech_tree_ages.into_pyobject(py)?.cast_into()?.unbind(),
                 tech_tree_buildings: self
