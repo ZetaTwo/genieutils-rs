@@ -1,0 +1,47 @@
+# Checks and tests every pull request and push to main, and once a month so breakage from the
+# outside (toolchain, runner) shows up.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 15 * *"
+  workflow_dispatch:
+
+# Per event, so a monthly run never cancels a push to main.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Skips the tests that read genieutils/test/empires2_x2_p1.dat: the game's file isn't in the
+      # repository.
+      - run: cargo test --workspace --locked -- --skip datfile --skip tests::reader --skip unit_hotkey
+
+  # The bindings build and import. Their tests need the dat file too.
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: genieutils-python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: uv run --locked python -c "import genieutils_rs"

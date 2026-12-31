@@ -1,5 +1,7 @@
 # Parsing Library for AoE2 Data Files
 
+[![CI](https://github.com/ZetaTwo/genieutils-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaTwo/genieutils-rs/actions/workflows/ci.yml)
+
 A Rust library, with Python bindings, for reading and writing the `empires2_x2_p1.dat` files of Age of Empires II Definitive Edition.
 It is a port of [genieutils-py](https://github.com/SiegeEngineers/genieutils-py/).
 
